@@ -49,7 +49,7 @@ const rows=[["Au départ","Ensuite","Au milieu du parcours","Puis","Vers la suit
   ["Dans la première partie","Au cœur de la période","Dans la seconde partie"]];
 tir.innerHTML=`<label for="q">Votre question ou le sujet abordé</label><div class="top"><input id="q" type="text" placeholder="Ex. : Comment va évoluer mon travail ?">
 <select id="dom" aria-label="Domaine"><option value="auto">Domaine automatique</option><option value="general">Général</option><option value="work">Travail</option><option value="money">Argent</option><option value="health">Santé</option><option value="love">Amour</option></select></div>
-<div id="spread"></div><div style="text-align:center"><button class="btn" id="go">Faire la synthèse</button> <button class="btn" id="clear">Effacer</button></div><div id="syn" hidden></div>`;
+<div id="spread"></div><div style="text-align:center"><button class="btn" id="go">Faire la synthèse</button> <button class="btn" id="clear">Effacer</button></div><div id="syn" hidden></div><p class="note">Version 6</p>`;
 const $=s=>tir.querySelector(s);
 const imgs=[...rep.querySelectorAll(".card img")].map(i=>i.src);
 const groups=[["Arcanes majeurs",0,22],["Bâtons",22,36],["Coupes",36,50],["Épées",50,64],["Deniers",64,78]];
@@ -77,30 +77,42 @@ function domain(){
 }
 function synth(){
   const out=$("#syn");out.hidden=false;out.innerHTML="";
-  const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;out.appendChild(e)};
-  const chosen=sels.map((_,i)=>pick(i)).filter(Boolean);
-  if(!chosen.length){add("p","Choisissez au moins une carte pour obtenir une synthèse.");return}
-  const d=domain(), read=(c,r)=>d==="general"?(r?"Énergie freinée ou contrariée. Thème concerné : ":"")+c.general:c[d][r?1:0];
-  const nom=i=>pick(i).name+(inv(i)?" (retournée)":"");
-  add("h3",($("#q").value.trim()||"Question non précisée")+" (domaine : "+names[d]+")");
-  let n=0;
-  ["Le fil du temps : thème général","Précisions au fil du temps","Détails supplémentaires"].forEach((title,r)=>{
-    const lines=rows[r].map(p=>[p,n++]).filter(x=>pick(x[1]));
-    if(!lines.length)return; add("h3",title);
-    lines.forEach(([p,i])=>add("p",p+" — "+nom(i)+" : "+read(pick(i),inv(i))));
+  const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;e.style.lineHeight="1.7";out.appendChild(e)};
+  const all=[0,1,2,3,4,.5,1.5,2.5,3.5,1,2,3].map((x,i)=>({x,i,c:pick(i),r:inv(i),main:i<5})).filter(o=>o.c);
+  if(!all.length){add("p","Choisissez au moins une carte pour obtenir une synthèse.");return}
+  const d=domain(), q=$("#q").value.trim(), sujet=q?`votre question « ${q} »`:"le sujet abordé";
+  const nom=o=>o.c.name.replace("de Épées","d'Épées")+(o.r?" (retournée)":"");
+  const idee=o=>o.c.general.replace(" Cette carte évoque "," Elle évoque ");
+  const effet=o=>d==="general"?(o.r?"Cette énergie est ici freinée, retenue ou mal employée.":"Cette énergie s'exprime ici librement."):o.c[d][o.r?1:0];
+  const champ={general:"Sur la situation",work:"Sur le plan professionnel",money:"Sur le plan financier",health:"Pour votre santé",love:"Sur le plan affectif"}[d];
+  add("h3",q||"Synthèse du tirage");
+  [["Au départ",o=>o.x<=1,"La situation s'ouvre avec","Ce contexte de départ pèse sur la suite."],
+   ["Au cœur de la situation",o=>o.x>1&&o.x<3,"Vient ensuite","C'est là que se joue l'essentiel."],
+   ["L'évolution",o=>o.x>=3,"La suite se dessine avec","Voilà la direction que prennent les choses si rien ne change."]
+  ].forEach(([titre,test,intro,fin])=>{
+    const g=all.filter(test).sort((a,b)=>b.main-a.main||a.x-b.x); if(!g.length)return;
+    add("h3",titre);
+    const [m,...rest]=g;
+    add("p",`${titre==="Au départ"?"Au regard de "+sujet+", "+intro.charAt(0).toLowerCase()+intro.slice(1):intro} ${nom(m)}. ${idee(m)} ${champ} : ${effet(m)}`);
+    rest.forEach((o,k)=>add("p",`${["Cette tendance se précise avec","S'y ajoute","Un autre éclairage vient avec","Enfin, à prendre en compte :"][Math.min(k,3)]} ${nom(o)}. ${effet(o)}${d==="general"?" "+idee(o):""}`));
+    add("p",`Profil pouvant intervenir : ${m.c.person} Cadre possible : ${m.c.place} ${fin}`);
   });
-  add("h3","En résumé");
-  const key=c=>c.general.split(" Cette carte évoque ").pop().split(".")[0].toLowerCase();
-  const path=[[0,"le départ"],[2,"le milieu"],[4,"l'évolution"]].filter(([i])=>pick(i)).map(([i,l])=>`${l} est marqué par ${nom(i)} (${key(pick(i))}${inv(i)?", freiné ou contrarié":""})`);
-  if(path.length)add("p","De gauche à droite, "+path.join(" ; ")+".");
-  const back=sels.filter((_,i)=>pick(i)&&inv(i)).length;
-  if(back)add("p",`Cartes retournées : ${back} sur ${chosen.length}.`+(back>chosen.length/2?" Les freins dominent : mieux vaut lever les blocages avant d'avancer.":""));
-  const major=chosen.filter(c=>c.family==="Arcanes majeurs").length;
-  if(major>=chosen.length/2)add("p",`Les arcanes majeurs sont nombreux (${major} sur ${chosen.length}) : le sujet semble important et structurant.`);
-  const themes={"Bâtons":"l'action et l'initiative","Coupes":"les émotions et les relations","Épées":"les décisions, les paroles et les tensions","Deniers":"le concret et les ressources"};
-  const count=Object.keys(themes).map(s=>[s,chosen.filter(c=>c.family.endsWith(s)).length]).sort((a,b)=>b[1]-a[1]);
-  if(count[0][1]>1&&count[0][1]>count[1][1])add("p",`La famille dominante est ${count[0][0]} : l'accent porte sur ${themes[count[0][0]]}.`);
-  if(chosen.length<12)add("p",`Tirage partiel : ${chosen.length} cartes sur 12.`);
+  const w=o=>o.main?2:1, total=all.reduce((n,o)=>n+w(o),0), score=all.reduce((n,o)=>n+(o.r?0:w(o)),0)/total;
+  const last=[...all].sort((a,b)=>b.x-a.x||b.main-a.main)[0];
+  const up=all.filter(o=>!o.r).sort((a,b)=>b.x-a.x)[0], down=all.filter(o=>o.r).sort((a,b)=>b.main-a.main)[0];
+  add("h3","En réponse à "+(q?"votre question":"ce tirage"));
+  add("p",(score>.7?"Le tirage est plutôt porteur : les conditions soutiennent une évolution favorable.":score>=.4?"Le tirage est nuancé : une évolution est possible, à condition de traiter les points de blocage.":"Le tirage invite à la prudence : des freins doivent être levés avant d'attendre une évolution.")+` La tendance finale est portée par ${nom(last)} : ${effet(last)}`);
+  const zones=[["Au départ",o=>o.x<=1],["Au cœur de la situation",o=>o.x>1&&o.x<3],["Vers l'évolution",o=>o.x>=3]].map(([t,f])=>[t,all.filter(f).sort((p,n)=>n.main-p.main)]).filter(z=>z[1].length);
+  add("p","Le chemin, de gauche à droite. "+zones.map(([t,g])=>{const n=g.filter(o=>o.r).length;
+    return `${t}, ${nom(g[0])} donne le ton : ${idee(g[0])} `+(n===0?"Le mouvement est fluide à ce stade.":n===g.length?"Ce moment demande de la patience, car les freins y sont marqués.":"Des atouts et des freins se côtoient à ce stade.")}).join(" "));
+  if(up)add("p",`Votre point d'appui est ${nom(up)}. ${idee(up)} ${champ} : ${effet(up)} C'est la ressource à mettre en avant : partez de ce qui fonctionne déjà pour faire avancer le reste.`);
+  if(down)add("p",`Votre point de vigilance est ${nom(down)}. ${idee(down)} ${champ} : ${effet(down)} Identifiez concrètement où ce frein apparaît dans votre situation, et ce qui dépend de vous pour le réduire.`);
+  else add("p","Aucune carte retournée ne signale de frein particulier. Restez tout de même attentif au rythme : une situation favorable demande aussi des actes.");
+  add("p",(score>.7?"En conclusion, avancez avec confiance, étape par étape, en vous appuyant sur les occasions qui se présentent.":score>=.4?"En conclusion, avancez avec méthode : réglez d'abord le blocage principal, puis engagez la suite.":"En conclusion, mieux vaut temporiser, clarifier la situation et demander conseil avant une décision importante.")+" Demandez-vous quelle première action, même petite, vous pouvez engager dès maintenant.");
+  if(d==="health")add("p","Ce tirage ne remplace pas un avis médical.");
+  const b=document.createElement("button");b.className="btn";b.textContent="Copier pour une interprétation rédigée";
+  b.onclick=()=>navigator.clipboard.writeText(`Interprète ce tirage de Tarot de Marseille de façon développée. Question : ${q||"non précisée"}. Triangle lu de gauche à droite dans le temps. Cartes : `+all.map(o=>`rangée ${o.i<5?1:o.i<9?2:3}, position ${o.i<5?o.i+1:o.i<9?o.i-4:o.i-8} : ${nom(o)}`).join(" ; ")+".").then(()=>b.textContent="Copié !",()=>b.textContent="Copie impossible");
+  out.appendChild(b);
 }
 [...sels,...sens].forEach(s=>s.onchange=refresh);
 $("#go").onclick=synth;
