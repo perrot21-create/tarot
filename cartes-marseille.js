@@ -12,119 +12,334 @@ document.getElementById("cardTitle").after(big);
 const original=window.show;
 window.show=function(c){ original(c); big.src=IMG[cards.indexOf(c)]; big.alt="Carte "+c.name; };
 })();
-
-/* Onglet Tirage */
+/* Onglet Tirage & Synthèse */
 (function(){
 const main=document.querySelector("main");
 const rep=document.createElement("div"); rep.append(...main.childNodes);
+
 const css=document.createElement("style");
 css.textContent=`
-.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:18px}
-.tabs button{border:0;background:none;font:600 16px Georgia,serif;padding:10px 18px;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent}
+.tabs{display:flex;gap:6px;border-bottom:2px solid var(--line);margin-bottom:20px}
+.tabs button{border:0;background:none;font:600 16px Georgia,serif;padding:10px 20px;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;transition:color .15s,border-color .15s}
+.tabs button:hover{color:var(--ink)}
 .tabs button[aria-selected=true]{color:var(--purple);border-bottom-color:var(--gold)}
-#tir label{display:block;font-weight:700;margin-bottom:5px}
-#tir .top{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}#q{flex:1;min-width:220px}
-.row{display:flex;justify-content:center;gap:1.5%;margin-bottom:14px}
-.slot{width:18.8%;max-width:150px;text-align:center}
-.slot small{display:block;font-weight:700;color:var(--purple);min-height:3em;font-size:11px;line-height:1.3}
-.slot .vis{aspect-ratio:200/375;border:2px dashed #cbbd9f;border-radius:8px;overflow:hidden;margin-bottom:5px;cursor:pointer}
+
+#tir label{display:block;font-weight:700;margin-bottom:6px;color:var(--purple)}
+#tir .top{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+#q{flex:1;min-width:240px}
+
+.row{display:flex;justify-content:center;gap:1.5%;margin-bottom:16px}
+.slot{width:18.8%;max-width:152px;text-align:center}
+.slot .pos-label{display:block;font-weight:700;color:var(--purple);min-height:2.6em;font-size:11px;line-height:1.25;margin-bottom:4px}
+.slot .vis{aspect-ratio:200/375;border:2px dashed #cbbd9f;border-radius:8px;overflow:hidden;margin-bottom:6px;cursor:pointer;background:var(--paper);transition:border-color .15s,transform .15s}
+.slot .vis:hover{border-color:var(--gold)}
 .slot .vis img{width:100%;height:100%;object-fit:cover;display:block}
 .slot .vis img.inv{transform:rotate(180deg)}
-.slot select{margin-bottom:4px;width:100%;padding:5px 2px;font-size:12px}
-#syn{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:18px;max-width:780px;margin-inline:auto}
-#syn h3{font:700 18px Georgia,serif;color:var(--purple);margin:14px 0 6px}
-.btn{border:1px solid var(--line);border-radius:9px;background:#fff;padding:9px 16px;cursor:pointer;font:inherit}`;
+.slot select{margin-bottom:4px;width:100%;padding:5px 4px;font-size:12px}
+
+.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.btn{border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);padding:10px 18px;cursor:pointer;font:600 14px system-ui,-apple-system,sans-serif;transition:.15s}
+.btn:hover{border-color:var(--gold);transform:translateY(-1px)}
+.btn-primary{background:var(--purple);color:#fff;border-color:var(--purple)}
+.btn-primary:hover{background:#3a284b;border-color:#3a284b}
+
+#syn{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:24px clamp(16px,3vw,28px);margin:24px auto 0;max-width:820px;box-shadow:0 4px 20px #33261a10}
+.syn-head{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
+.syn-kicker{color:var(--gold);font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.syn-head h3{font:700 22px Georgia,serif;color:var(--purple);margin:0 0 8px}
+.syn-badges{display:flex;gap:8px;flex-wrap:wrap}
+.syn-badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;background:#f3ecdf;color:var(--ink);border:1px solid var(--line)}
+
+.syn-section{margin:20px 0}
+.syn-section h4{font:700 17px Georgia,serif;color:var(--purple);margin:0 0 12px;display:flex;align-items:center;gap:10px}
+.syn-section h4:after{content:"";height:1px;background:var(--line);flex:1}
+
+.syn-step{background:#faf7f0;border-left:3px solid var(--gold);border-radius:0 9px 9px 0;padding:12px 15px;margin-bottom:10px}
+.syn-step.rev{border-left-color:#8b342b;background:#fdf8f7}
+.syn-step-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.syn-step-title{font:700 15px Georgia,serif;color:var(--ink)}
+.syn-step-role{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.syn-step p{margin:4px 0 0;font-size:14px;line-height:1.6}
+
+.syn-sublist{margin:8px 0 0;padding-left:16px;font-size:13.5px;line-height:1.55;color:#3d3747}
+.syn-sublist li{margin-bottom:4px}
+
+.syn-summary{background:#f3ecdf;border:1px solid #dfd3bd;border-radius:10px;padding:16px 18px;margin-top:20px}
+.syn-summary h4{font:700 16px Georgia,serif;color:var(--purple);margin:0 0 8px}
+.syn-summary p{margin:0 0 8px;font-size:14.5px;line-height:1.65}
+.syn-summary p:last-child{margin-bottom:0}
+
+.syn-disclaimer{font-size:12.5px;color:#8b342b;background:#f8e5e2;border-radius:8px;padding:9px 12px;margin-top:14px}
+.syn-footer{margin-top:18px;display:flex;justify-content:flex-end}
+`;
 document.head.appendChild(css);
+
 const tir=document.createElement("section"); tir.id="tir"; tir.hidden=true;
 const tabs=document.createElement("div"); tabs.className="tabs"; tabs.setAttribute("role","tablist");
 [["Répertoire",rep],["Tirage",tir]].forEach(([t,v],i)=>{
   const b=document.createElement("button"); b.textContent=t; b.setAttribute("role","tab"); b.setAttribute("aria-selected",i===0);
-  b.onclick=()=>{rep.hidden=v!==rep;tir.hidden=v!==tir;tabs.querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x===b))};
+  b.onclick=()=>{
+    rep.hidden=v!==rep; tir.hidden=v!==tir;
+    tabs.querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  };
   tabs.appendChild(b);
 });
 main.append(tabs,rep,tir);
 
-const rows=[["Au départ","Ensuite","Au milieu du parcours","Puis","Vers la suite"],
+const rows=[
+  ["Au départ","Ensuite","Au milieu du parcours","Puis","Vers la suite"],
   ["Au début","Avant le milieu","Après le milieu","Vers la fin"],
-  ["Dans la première partie","Au cœur de la période","Dans la seconde partie"]];
-tir.innerHTML=`<label for="q">Votre question ou le sujet abordé</label><div class="top"><input id="q" type="text" placeholder="Ex. : Comment va évoluer mon travail ?">
-<select id="dom" aria-label="Domaine"><option value="auto">Domaine automatique</option><option value="general">Général</option><option value="work">Travail</option><option value="money">Argent</option><option value="health">Santé</option><option value="love">Amour</option></select></div>
-<div id="spread"></div><div style="text-align:center"><button class="btn" id="go">Faire la synthèse</button> <button class="btn" id="clear">Effacer</button></div><div id="syn" hidden></div><p class="note">Version 9</p>`;
+  ["Dans la première partie","Au cœur de la période","Dans la seconde partie"]
+];
+
+tir.innerHTML=`
+  <label for="q">Votre question ou le sujet abordé</label>
+  <div class="top">
+    <input id="q" type="text" placeholder="Ex. : Comment va évoluer ma situation professionnelle ?">
+    <select id="dom" aria-label="Domaine">
+      <option value="auto">Domaine automatique</option>
+      <option value="general">Général</option>
+      <option value="work">Travail</option>
+      <option value="money">Argent</option>
+      <option value="health">Santé</option>
+      <option value="love">Amour</option>
+    </select>
+  </div>
+  <div id="spread"></div>
+  <div class="actions">
+    <button class="btn btn-primary" id="go">Faire la synthèse</button>
+    <button class="btn" id="clear">Effacer</button>
+  </div>
+  <div id="syn" hidden></div>
+`;
+
 const $=s=>tir.querySelector(s);
 const imgs=[...rep.querySelectorAll(".card img")].map(i=>i.src);
 const groups=[["Arcanes majeurs",0,22],["Bâtons",22,36],["Coupes",36,50],["Épées",50,64],["Deniers",64,78]];
-const options='<option value="">Choisir…</option>'+groups.map(([g,a,b])=>`<optgroup label="${g}">`+cards.slice(a,b).map((c,i)=>`<option value="${a+i}">${c.name.replace("de Épées","d'Épées")}</option>`).join("")+"</optgroup>").join("");
-rows.forEach((r,ri)=>{const d=document.createElement("div");d.className="row";
-  r.forEach(p=>{const s=document.createElement("div");s.className="slot";
-    s.innerHTML=`<div class="vis"></div><select class="card-sel" aria-label="${p}">${ri?options:options.split('<optgroup label="Bâtons">')[0]}</select><select class="sens" aria-label="Sens : ${p}"><option value="0">Droite</option><option value="1">Retournée</option></select>`;d.appendChild(s)});
-  $("#spread").appendChild(d)});
+const options='<option value="">Choisir…</option>'+groups.map(([g,a,b])=>
+  `<optgroup label="${g}">`+cards.slice(a,b).map((c,i)=>`<option value="${a+i}">${c.name.replace("de Épées","d'Épées")}</option>`).join("")+"</optgroup>"
+).join("");
+
+rows.forEach((r,ri)=>{
+  const d=document.createElement("div"); d.className="row";
+  r.forEach(p=>{
+    const s=document.createElement("div"); s.className="slot";
+    s.innerHTML=`<span class="pos-label">${p}</span><div class="vis" title="Cliquer pour voir la fiche"></div><select class="card-sel" aria-label="${p}">${ri?options:options.split('<optgroup label="Bâtons">')[0]}</select><select class="sens" aria-label="Sens : ${p}"><option value="0">Droite</option><option value="1">Retournée</option></select>`;
+    d.appendChild(s);
+  });
+  $("#spread").appendChild(d);
+});
+
 const sels=[...tir.querySelectorAll(".card-sel")], sens=[...tir.querySelectorAll(".sens")];
 const inv=i=>sens[i].value==="1";
 const pick=i=>sels[i].value===""?null:cards[+sels[i].value];
+
 function refresh(){
-  sels.forEach((s,i)=>{const v=s.previousElementSibling;v.innerHTML="";const c=pick(i);
-    if(c){const im=new Image();im.src=imgs[+s.value];im.alt=c.name+(inv(i)?" (retournée)":"");if(inv(i))im.className="inv";v.appendChild(im)}
+  sels.forEach((s,i)=>{
+    const v=s.previousElementSibling; v.innerHTML="";
+    const c=pick(i);
+    if(c){
+      const im=new Image(); im.src=imgs[+s.value]; im.alt=c.name+(inv(i)?" (retournée)":"");
+      if(inv(i)) im.className="inv";
+      v.appendChild(im);
+    }
     v.onclick=c?()=>window.show(c):null;
-    [...s.options].forEach(o=>o.disabled=o.value!==""&&o.value!==s.value&&sels.some(x=>x.value===o.value))});
+    [...s.options].forEach(o=>o.disabled=o.value!==""&&o.value!==s.value&&sels.some(x=>x.value===o.value));
+  });
   $("#syn").hidden=true;
 }
-const words={love:/amour|couple|coeur|relation|rencontr|mari|celibat|sentiment|\bex\b/,work:/travail|emploi|boulot|poste|job|carriere|metier|etude|examen|entreprise|projet pro|formation/,money:/argent|financ|salaire|achat|vente|dette|pret|immobilier|budget|maison/,health:/sante|malad|fatigue|stress|opera|douleur|forme|sommeil/};
-const names={general:"général",work:"travail",money:"argent",health:"santé",love:"amour"};
-function domain(){
-  if($("#dom").value!=="auto")return $("#dom").value;
+
+const words={
+  love:/amour|couple|coeur|relation|rencontr|mari|celibat|sentiment|\bex\b/,
+  work:/travail|emploi|boulot|poste|job|carriere|metier|etude|examen|entreprise|projet pro|formation/,
+  money:/argent|financ|salaire|achat|vente|dette|pret|immobilier|budget|maison/,
+  health:/sante|malad|fatigue|stress|opera|douleur|forme|sommeil/
+};
+const domLabels={general:"Lecture générale",work:"Travail & projets",money:"Argent & matériel",health:"Santé & équilibre",love:"Amour & relations"};
+const posLabels=rows.flat();
+
+function detectDomain(){
+  if($("#dom").value!=="auto") return $("#dom").value;
   const q=$("#q").value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   return Object.keys(words).find(k=>words[k].test(q))||"general";
 }
-function synth(){
-  const out=$("#syn");out.hidden=false;out.innerHTML="";
-  const el=(tag,parent,...parts)=>{const e=document.createElement(tag);e.style.lineHeight="1.65";
-    parts.forEach((t,i)=>{if(!t)return;if(i%2){const s=document.createElement("strong");s.textContent=t;e.appendChild(s)}else e.append(t)});parent.appendChild(e);return e};
-  const all=[0,1,2,3,4,.5,1.5,2.5,3.5,1,2,3].map((x,i)=>({x,i,c:pick(i),r:inv(i),main:i<5,row:i<5?1:i<9?2:3})).filter(o=>o.c);
-  const top=all.filter(o=>o.main), det=all.filter(o=>!o.main).sort((a,b)=>a.row-b.row||a.x-b.x);
-  if(!top.length){el("p",out,"Choisissez au moins un arcane majeur sur la première ligne : c'est elle qui donne la réponse.");return}
-  const d=domain(), q=$("#q").value.trim(), k=o=>cards.indexOf(o.c);
-  const court=o=>o.c.name.replace("de Épées","d'Épées");
-  const nom=o=>court(o)+(o.r?" (Retournée)":" (Droite)");
-  const effet=o=>d==="general"?o.c.general:o.c[d][o.r?1:0];
-  const maj=["Osez, mais fixez une destination et un budget avant de partir","Testez en petit : un prototype vaut mieux qu'un long discours","Étudiez et préparez avant d'annoncer","Soignez votre message et la façon de présenter votre offre","Posez un cadre : calendrier, rôles, règles et comptes","Faites-vous conseiller par une personne d'expérience","Choisissez une priorité et renoncez au reste pour l'instant","Avancez avec un cap clair et des étapes mesurables","Vérifiez contrats, obligations et équilibre des engagements","Prenez du recul et approfondissez avant d'agir","Saisissez l'occasion, en prévoyant une solution de repli","Tenez dans la durée, avec fermeté et sans forcer","Changez de point de vue avant de relancer","Arrêtez clairement ce qui ne fonctionne plus","Dosez vos efforts et ajustez peu à peu","Repérez ce qui vous rend dépendant ou vous obsède","Acceptez de revoir une base fragile","Montrez votre travail et restez sincère sur ce qu'il apporte","Vérifiez les faits avant de croire une impression","Rendez les choses visibles et cherchez des alliés","Répondez à l'appel et demandez des retours francs","Terminez et livrez avant d'élargir"];
-  const bon=["un potentiel neuf à saisir","une association ou un choix qui s'équilibre","de premiers résultats visibles","des bases solides","une épreuve qui peut vous faire progresser","une aide ou un échange bienvenu","un recul utile pour ajuster la stratégie","une compétence qui se perfectionne","une étape presque achevée","un cycle qui se conclut","une nouvelle ou un apprentissage","un mouvement qui s'accélère","une maîtrise intuitive","une direction assumée"];
-  const frein=["un démarrage retardé ou un potentiel mal exploité","une hésitation ou un choix qui patine","des résultats qui tardent ou une coordination difficile","une rigidité qui empêche d'évoluer","un conflit ou un obstacle qui s'installe","un échange déséquilibré","des doutes ou une stratégie dispersée","une routine qui s'essouffle","une fatigue ou un perfectionnisme proche du but","une charge trop lourde pour conclure","une information incomplète ou un manque d'expérience","de la précipitation ou un projet qui cale","une perte de confiance ou d'enthousiasme","une autorité trop rigide ou une décision qui se fait attendre"];
-  const axe=["Définissez une première version simple et lancez-la","Tranchez : comparez deux options et fixez une date de décision","Montrez un résultat intermédiaire et recueillez des avis","Sécurisez les fondations avant d'ajouter du neuf","Nommez le problème principal et traitez-le en premier","Demandez de l'aide et clarifiez qui apporte quoi","Faites le point et gardez une seule stratégie","Progressez par petites itérations régulières","Préservez votre énergie et visez le suffisant plutôt que le parfait","Allégez : reportez ou déléguez ce qui n'est pas essentiel","Informez-vous et testez avant de conclure","Avancez à un rythme tenable, étape par étape","Gardez confiance et appuyez-vous sur des retours concrets","Décidez clairement tout en restant à l'écoute"];
-  const terrain={"Bâtons":"votre énergie et votre créativité","Coupes":"les relations et le ressenti","Épées":"les idées, les choix et la communication","Deniers":"le concret, l'argent et la mise en œuvre"};
-  const suit=o=>o.c.family.split(" · ")[1];
-  const conseil=o=>k(o)<22?maj[k(o)]:axe[(k(o)-22)%14];
-  const message=o=>k(o)<22?effet(o):`Sur ${terrain[suit(o)]} : ${(o.r?frein:bon)[(k(o)-22)%14]}.`;
-  const last=top[top.length-1], part=(top.filter(o=>!o.r).length+(last.r?0:1))/(top.length+1);
-  const gardes=det.filter(o=>o.r);
-  const verdict=part>.7?"une perspective de réussite solide et prometteuse":part>=.4?"une perspective réelle mais conditionnelle":"une perspective encore fragile";
-  el("h3",out,q||"Synthèse du tirage");
-  el("p",out,"Le tirage annonce ",verdict,top.some(o=>o.r)||gardes.length?", à condition de traiter les freins signalés ci-dessous.":", sans frein majeur signalé.");
-  el("h3",out,"1. La ligne du temps : la dynamique globale");
-  const ul=el("ul",out);
-  top.forEach((o,i)=>{const role=i===0&&top.length>1?"Le point de départ":i===top.length-1?"L'aboutissement":"L'étape en cours";
-    const intro=!o.r?"":i===0?"Ce que vous devez quitter ou dénouer : ":i===top.length-1?"L'issue reste freinée tant que ceci n'est pas réglé : ":"Un passage à surveiller : ";
-    el("li",ul,"",nom(o)+" — "+role+" : ",intro+effet(o)+" "+(o.r?"Pour avancer : ":"Levier : ")+conseil(o).toLowerCase()+".")});
-  if(det.length){
-    el("h3",out,"2. Les détails : nuances, mises en garde et axes d'amélioration");
-    const list=el("ul",out);
-    det.forEach(o=>{
-      const near=top.filter(t=>Math.abs(t.x-o.x)<=.5).map(court);
-      const place=!near.length?"Précision":near.length>1?"Entre "+near.join(" et "):o.row===3?"En profondeur sous "+near[0]:"Autour de "+near[0];
-      const li=el("li",list,"",nom(o)+" — "+place), sub=el("ul",li);
-      el("li",sub,"",o.r?"La mise en garde : ":"L'atout : ",message(o));
-      el("li",sub,"","L'axe d'amélioration : ",conseil(o)+".")});
+
+function cleanName(c){ return c.name.replace("de Épées","d'Épées"); }
+function fullName(o){ return `${cleanName(o.c)} (${o.r?"Retournée":"Droite"})`; }
+
+function cardReading(o, dom){
+  if(dom==="general"){
+    const base=o.c.general;
+    if(!o.r) return base;
+    const alt=o.c.work[1];
+    return `En position retournée, l'énergie de cet arcane est freinée ou intériorisée : ${base.replace(/\.$/,"").toLowerCase()}, mais avec un risque de blocage ou de décalage dans sa mise en œuvre.`;
   }
-  el("h3",out,"Synthèse pour votre question");
-  el("p",out,"La trajectoire ",top.map(o=>court(o)+(o.r?" retournée":"")).join(" → ")," montre "+verdict+". "+
-    (top.length>1?`Vous partez de ${court(top[0])} et allez vers ${court(last)} : ${effet(last)} `:`${court(last)} donne le ton : ${effet(last)} `)+
-    (!gardes.length?"Les cartes de détail ne remettent pas cette direction en cause.":(last.r?"Les mises en garde sont à traiter avant d'espérer conclure : ":"Les cartes de détail ne remettent pas en cause cette direction, mais préviennent sur ")+gardes.map(o=>frein[(k(o)-22)%14]&&k(o)>=22?frein[(k(o)-22)%14]:effet(o).replace(/\.$/,"").toLowerCase()).join(" ; ")+"."));
-  if(d==="health")el("p",out,"Ce tirage ne remplace pas un avis médical.");
-  const b=document.createElement("button");b.className="btn";b.textContent="Copier pour une interprétation rédigée";
-  b.onclick=()=>navigator.clipboard.writeText(`Interprète ce tirage de Tarot de Marseille de façon développée. Question : ${q||"non précisée"}. La première rangée (arcanes majeurs) donne la réponse de gauche à droite dans le temps ; les rangées 2 et 3 apportent détails, mises en garde et axes d'amélioration. Cartes : `+all.map(o=>`rangée ${o.i<5?1:o.i<9?2:3}, position ${o.i<5?o.i+1:o.i<9?o.i-4:o.i-8} : ${nom(o)}`).join(" ; ")+".").then(()=>b.textContent="Copié !",()=>b.textContent="Copie impossible");
-  out.appendChild(b);
+  return o.c[dom][o.r?1:0];
 }
+
+function buildSynth(){
+  const out=$("#syn");
+  out.hidden=false;
+  out.innerHTML="";
+
+  const coords=[0,1,2,3,4, 0.5,1.5,2.5,3.5, 1,2,3];
+  const all=coords.map((x,i)=>({
+    x, i, c:pick(i), r:inv(i),
+    main:i<5, row:i<5?1:i<9?2:3,
+    posName:posLabels[i],
+    idx:sels[i].value===""?-1:+sels[i].value
+  })).filter(o=>o.c);
+
+  const top=all.filter(o=>o.main);
+  const det=all.filter(o=>!o.main).sort((a,b)=>a.row-b.row||a.x-b.x);
+
+  if(!top.length){
+    out.innerHTML=`<p style="margin:0;color:var(--purple);font-weight:600">Sélectionnez au moins un arcane majeur sur la première rangée afin d'établir la ligne directrice du tirage.</p>`;
+    return;
+  }
+
+  const dom=detectDomain();
+  const q=$("#q").value.trim();
+  const uprightCount=top.filter(o=>!o.r).length;
+  const last=top[top.length-1];
+
+  let dynamique="Évolution équilibrée et nuancée";
+  if(uprightCount===top.length) dynamique="Dynamique fluide et porteuse";
+  else if(uprightCount===0) dynamique="Période de blocages demandant des ajustements";
+  else if(!last.r && top[0].r) dynamique="Déblocage progressif vers une issue favorable";
+  else if(last.r && !top[0].r) dynamique="Élan initial freiné en fin de parcours";
+
+  // En-tête
+  const head=document.createElement("div"); head.className="syn-head";
+  head.innerHTML=`
+    <div class="syn-kicker">Interprétation structurée du tirage</div>
+    <h3>${q?q.replace(/</g,"&lt;"):"Synthèse de votre tirage"}</h3>
+    <div class="syn-badges">
+      <span class="syn-badge">${domLabels[dom]}</span>
+      <span class="syn-badge">${top.length} arcane${top.length>1?"s":""} majeur${top.length>1?"s":""}${det.length?` · ${det.length} carte${det.length>1?"s":""} de nuance`:""}</span>
+      <span class="syn-badge">${dynamique}</span>
+    </div>
+  `;
+  out.appendChild(head);
+
+  // Section 1 : Ligne du temps (Arcanes majeurs)
+  const sec1=document.createElement("div"); sec1.className="syn-section";
+  sec1.innerHTML=`<h4>1. La ligne du temps (Arcanes majeurs)</h4>`;
+
+  top.forEach((o,i)=>{
+    const role=top.length===1?"L'énergie centrale":i===0?"Le point de départ":i===top.length-1?"L'aboutissement":`Étape ${i+1} (${o.posName.toLowerCase()})`;
+    const related=det.filter(d=>Math.abs(d.x-o.x)<=0.5);
+    const step=document.createElement("div");
+    step.className="syn-step"+(o.r?" rev":"");
+    step.innerHTML=`
+      <div class="syn-step-head">
+        <span class="syn-step-title">${fullName(o)}</span>
+        <span class="syn-step-role">${role}</span>
+      </div>
+      <p>${cardReading(o,dom)}</p>
+    `;
+
+    if(related.length){
+      const ul=document.createElement("ul"); ul.className="syn-sublist";
+      related.forEach(d=>{
+        const li=document.createElement("li");
+        const nature=d.r?"Point de vigilance":"Appui";
+        li.innerHTML=`<strong>${nature} (${cleanName(d.c)} ${d.r?"retournée":"droite"}) :</strong> ${cardReading(d,dom)}`;
+        ul.appendChild(li);
+      });
+      step.appendChild(ul);
+    }
+    sec1.appendChild(step);
+  });
+  out.appendChild(sec1);
+
+  // Section 2 : Éclairages complémentaires (si des cartes des rangées 2/3 ne sont pas rattachées ou pour vue d'ensemble)
+  if(det.length){
+    const sec2=document.createElement("div"); sec2.className="syn-section";
+    sec2.innerHTML=`<h4>2. Les éclairages et nuances du tirage</h4>`;
+    det.forEach(d=>{
+      const near=top.filter(t=>Math.abs(t.x-d.x)<=0.5).map(t=>cleanName(t.c));
+      const context=near.length?`Éclaire ${near.join(" et ")} (${d.posName.toLowerCase()})`:d.posName;
+      const box=document.createElement("div");
+      box.className="syn-step"+(d.r?" rev":"");
+      box.innerHTML=`
+        <div class="syn-step-head">
+          <span class="syn-step-title">${fullName(d)}</span>
+          <span class="syn-step-role">${context}</span>
+        </div>
+        <p>${cardReading(d,dom)}</p>
+      `;
+      sec2.appendChild(box);
+    });
+    out.appendChild(sec2);
+  }
+
+  // Section 3 : Bilan de trajectoire
+  const sum=document.createElement("div"); sum.className="syn-summary";
+  const pathStr=top.map(o=>`${cleanName(o.c)}${o.r?" (retournée)":""}`).join(" → ");
+  const cautions=det.filter(d=>d.r);
+  const assets=det.filter(d=>!d.r);
+
+  let bilanText="";
+  if(top.length===1){
+    bilanText=`Votre tirage s'articule autour de <strong>${cleanName(last.c)}</strong>${last.r?" en position retournée":""}. ${cardReading(last,dom)}`;
+  } else {
+    bilanText=`La progression <strong>${pathStr}</strong> montre un passage de <strong>${cleanName(top[0].c)}</strong> vers <strong>${cleanName(last.c)}</strong>. `;
+    bilanText+=last.r
+      ? `L'aboutissement avec <strong>${cleanName(last.c)} retournée</strong> indique que la situation demande encore à lever certains freins avant de se stabiliser : ${cardReading(last,dom).toLowerCase()}`
+      : `L'aboutissement avec <strong>${cleanName(last.c)} droite</strong> ouvre une perspective constructive : ${cardReading(last,dom).toLowerCase()}`;
+  }
+
+  let nuanceText="";
+  if(assets.length && cautions.length){
+    nuanceText=`Les cartes complémentaires confirment des appuis concrets avec <strong>${assets.map(a=>cleanName(a.c)).join(", ")}</strong>, tout en invitant à la prudence sur les points soulevés par <strong>${cautions.map(c=>cleanName(c.c)).join(", ")}</strong>.`;
+  } else if(assets.length){
+    nuanceText=`Les cartes complémentaires (<strong>${assets.map(a=>cleanName(a.c)).join(", ")}</strong>) soutiennent cette évolution sans opposition majeure.`;
+  } else if(cautions.length){
+    nuanceText=`Les cartes complémentaires (<strong>${cautions.map(c=>cleanName(c.c)).join(", ")}</strong>) mettent en évidence les résistances ou ajustements à traiter en priorité.`;
+  }
+
+  sum.innerHTML=`
+    <h4>Synthèse globale</h4>
+    <p>${bilanText}</p>
+    ${nuanceText?`<p>${nuanceText}</p>`:""}
+  `;
+  out.appendChild(sum);
+
+  if(dom==="health"){
+    const disc=document.createElement("div"); disc.className="syn-disclaimer";
+    disc.textContent="Rappel : une lecture symbolique du tarot ne remplace en aucun cas un avis ou un suivi médical.";
+    out.appendChild(disc);
+  }
+
+  // Bouton de copie
+  const foot=document.createElement("div"); foot.className="syn-footer";
+  const copyBtn=document.createElement("button"); copyBtn.className="btn";
+  copyBtn.textContent="Copier le tirage complet";
+  copyBtn.onclick=()=>{
+    const txt=[
+      `Tirage du Tarot de Marseille (${domLabels[dom]})`,
+      q?`Question : ${q}`:null,
+      `Arcanes majeurs : ${top.map(o=>`${o.posName} : ${fullName(o)}`).join(" | ")}`,
+      det.length?`Cartes de nuance : ${det.map(d=>`${d.posName} : ${fullName(d)}`).join(" | ")}`:null
+    ].filter(Boolean).join("\n");
+    navigator.clipboard.writeText(txt).then(
+      ()=>{copyBtn.textContent="Tirage copié !"; setTimeout(()=>copyBtn.textContent="Copier le tirage complet",2200)},
+      ()=>{copyBtn.textContent="Copie impossible"}
+    );
+  };
+  foot.appendChild(copyBtn);
+  out.appendChild(foot);
+}
+
 [...sels,...sens].forEach(s=>s.onchange=refresh);
-$("#go").onclick=synth;
-$("#clear").onclick=()=>{sels.forEach(s=>s.value="");sens.forEach(s=>s.value="0");$("#q").value="";refresh()};
+$("#go").onclick=buildSynth;
+$("#clear").onclick=()=>{
+  sels.forEach(s=>s.value="");
+  sens.forEach(s=>s.value="0");
+  $("#q").value="";
+  $("#dom").value="auto";
+  refresh();
+};
 refresh();
 })();
