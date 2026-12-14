@@ -1,754 +1,83 @@
-<!-- ... existing code ... -->
-  <style>
-    /* Styles personnalisés pour les bordures et cartes style gravure Tarot de Marseille */
-    .tarot-card-frame {
-      background-color: #f6efd9;
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
-    }
-    .tarot-card-frame:hover {
-      transform: translateY(-4px) scale(1.02);
-    }
-    .woodcut-card-svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-      object-fit: contain;
-    }
-    /* Scrollbar élégante */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(212, 175, 55, 0.35);
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(212, 175, 55, 0.6);
-    }
-    @keyframes fadeInScale {
-      from { opacity: 0; transform: scale(0.96) translateY(8px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    .modal-animate {
-      animation: fadeInScale 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-  </style>
-</head>
-<!-- ... existing code ... -->
-        <!-- En-tête de la carte : Illustration agrandie + Titre + Signification Générale -->
-        <div class="flex flex-col sm:flex-row gap-5 items-center sm:items-start">
-          <!-- Grande carte stylisée style gravure sur bois -->
-          <div id="modalCardVisual" class="w-40 sm:w-44 shrink-0 aspect-[1/1.75] rounded-[14px] border-2 border-[#1b1917] bg-[#f6efd9] p-1 flex items-center justify-center shadow-xl overflow-hidden">
-            <!-- Rempli dynamiquement -->
-          </div>
-
-          <div class="flex-1 text-center sm:text-left space-y-3">
-<!-- ... existing code ... -->
-    /**
-     * Palette traditionnelle de gravure sur bois inspirée de la capture du Tarot de Marseille
-     */
-    const T_PAL = {
-      red: '#cf3324',      // Rouge vermillon / cinabre
-      blue: '#4f7ea8',     // Bleu ardoise / cobalt traditionnel
-      sky: '#7aa6cc',      // Bleu clair gravé
-      yellow: '#e5be23',   // Jaune moutarde / ocre doré
-      green: '#267c47',    // Vert émeraude / forêt
-      flesh: '#e8be88',    // Teint chair parcheminé
-      ink: '#1b1917',      // Encre noire de gravure
-      charcoal: '#23201e', // Noir profond
-      parchment: '#f6efd9',// Fond parchemin ancien
-      cream: '#efe4c2'     // Parchemin légèrement ombré
-    };
-
-    /**
-     * Motif réutilisable de hachures de gravure et cartouches supérieur / inférieur
-     */
-    function woodcutDefs() {
-      return `
-        <defs>
-          <pattern id="wcHatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-            <line x1="0" y1="0" x2="0" y2="4" stroke="${T_PAL.ink}" stroke-width="0.65" stroke-opacity="0.32"/>
-          </pattern>
-          <pattern id="wcCross" width="5" height="5" patternUnits="userSpaceOnUse">
-            <line x1="0" y1="0" x2="5" y2="5" stroke="${T_PAL.ink}" stroke-width="0.5" stroke-opacity="0.22"/>
-            <line x1="5" y1="0" x2="0" y2="5" stroke="${T_PAL.ink}" stroke-width="0.5" stroke-opacity="0.16"/>
-          </pattern>
-          <pattern id="wcStipple" width="6" height="6" patternUnits="userSpaceOnUse">
-            <circle cx="1.5" cy="1.5" r="0.55" fill="${T_PAL.ink}" fill-opacity="0.25"/>
-            <circle cx="4.5" cy="4" r="0.5" fill="${T_PAL.ink}" fill-opacity="0.2"/>
-          </pattern>
-        </defs>
-      `;
-    }
-
-    /**
-     * Encadre la scène centrale avec cartouche supérieur (numéro romain si majeur) et cartouche inférieur (titre en majuscules)
-     */
-    function buildWoodcutFrame(card, innerArt, isLarge) {
-      const P = T_PAL;
-      const hasTopBand = card.suit === 'majeur';
-      const topH = hasTopBand ? 18 : 0;
-      const bottomH = 22;
-      const artTop = 4 + topH;
-      const artHeight = 166 - artTop - bottomH;
-
-      const numDisplay = card.id === 0 ? '' : (card.suit === 'majeur' ? card.num : '');
-      const titleText = card.name.toUpperCase();
-      const titleFontSize = isLarge
-        ? (titleText.length > 16 ? 7.4 : (titleText.length > 12 ? 8.4 : 9.6))
-        : (titleText.length > 16 ? 7.8 : (titleText.length > 12 ? 9 : 10.2));
-
-      return `
-        ${woodcutDefs()}
-        <!-- Fond général parchemin gravé -->
-        <rect x="0" y="0" width="110" height="170" fill="${P.parchment}"/>
-        <rect x="0" y="0" width="110" height="170" fill="url(#wcStipple)"/>
-        <!-- Double filet extérieur traditionnel -->
-        <rect x="3.5" y="3.5" width="103" height="163" fill="none" stroke="${P.ink}" stroke-width="1.6"/>
-
-        ${hasTopBand ? `
-          <!-- Bandeau supérieur du numéro d'arcane majeur -->
-          <rect x="3.5" y="3.5" width="103" height="${topH}" fill="${P.parchment}" stroke="${P.ink}" stroke-width="1.4"/>
-          ${numDisplay ? `<text x="55" y="15.5" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-size="9.5" font-weight="700" letter-spacing="1.2" fill="${P.ink}">${numDisplay}</text>` : ''}
-        ` : ''}
-
-        <!-- Fenêtre centrale d'illustration -->
-        <g transform="translate(3.5, ${artTop})">
-          <svg x="0" y="0" width="103" height="${artHeight}" viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice">
-            <rect x="0" y="0" width="100" height="130" fill="${P.parchment}"/>
-            <rect x="0" y="0" width="100" height="130" fill="url(#wcStipple)"/>
-            ${innerArt}
-          </svg>
-        </g>
-
-        <!-- Ligne de séparation et cartouche inférieur avec titre en majuscules -->
-        <rect x="3.5" y="${166.5 - bottomH}" width="103" height="${bottomH}" fill="${P.parchment}" stroke="${P.ink}" stroke-width="1.5"/>
-        <text x="55" y="${166.5 - bottomH / 2 + 3.2}" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-size="${titleFontSize}" font-weight="700" letter-spacing="0.8" fill="${P.ink}">${titleText}</text>
-      `;
-    }
-
-    /**
-     * Génère les illustrations vectorielles gravées style Tarot de Marseille (comme la capture : Le Mat, I Le Bateleur, XIX Le Soleil, et les 75 autres lames)
-     */
-    function getCardSvg(card, isLarge = false) {
-      const sizeClass = isLarge ? "w-full h-full" : "w-full h-full";
-      const P = T_PAL;
-
-      // Sol rocheux bleu et ocre avec touffes d'herbe (style Le Mat / Le Bateleur)
-      const rockyGround = `
-        <path d="M0 102 Q22 96 42 104 Q68 94 100 104 L100 130 L0 130 Z" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.5"/>
-        <path d="M0 102 Q22 96 42 104 Q68 94 100 104 L100 130 L0 130 Z" fill="url(#wcHatch)"/>
-        <path d="M6 122 Q28 110 56 118 Q80 108 100 116 L100 130 L6 130 Z" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.4"/>
-        <path d="M18 102 L15 94 M20 102 L21 93 M22 102 L25 95" stroke="${P.ink}" stroke-width="1.2"/>
-        <path d="M76 104 L73 96 M78 104 L79 95 M80 104 L83 97" stroke="${P.ink}" stroke-width="1.2"/>
-      `;
-
-      // Sol de pelouse verte et ocre
-      const greenGround = `
-        <path d="M0 106 Q30 100 55 107 T100 105 L100 130 L0 130 Z" fill="${P.green}" stroke="${P.ink}" stroke-width="1.5"/>
-        <path d="M0 106 Q30 100 55 107 T100 105 L100 130 L0 130 Z" fill="url(#wcHatch)"/>
-        <path d="M0 118 Q40 113 100 119 L100 130 L0 130 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.2"/>
-      `;
-
-      // Soleil rayonnant à visage humain (style XIX Le Soleil de la capture)
-      const sunFace = (cx, cy, r = 18) => `
-        <g>
-          ${Array.from({ length: 16 }, (_, i) => {
-            const ang = (i * 22.5) * Math.PI / 180;
-            const x1 = cx + Math.cos(ang - 0.14) * (r - 1);
-            const y1 = cy + Math.sin(ang - 0.14) * (r - 1);
-            const x2 = cx + Math.cos(ang + 0.14) * (r - 1);
-            const y2 = cy + Math.sin(ang + 0.14) * (r - 1);
-            const tipDist = i % 2 === 0 ? r + 15 : r + 12;
-            const xt = cx + Math.cos(ang) * tipDist;
-            const yt = cy + Math.sin(ang) * tipDist;
-            const rayColor = i % 2 === 0 ? P.red : P.yellow;
-            return `<polygon points="${x1.toFixed(1)},${y1.toFixed(1)} ${xt.toFixed(1)},${yt.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="${rayColor}" stroke="${P.ink}" stroke-width="1.2"/>`;
-          }).join('')}
-          <circle cx="${cx}" cy="${cy}" r="${r}" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-          <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#wcStipple)"/>
-          <circle cx="${cx - 5.5}" cy="${cy - 3}" r="1.5" fill="${P.ink}"/>
-          <circle cx="${cx + 5.5}" cy="${cy - 3}" r="1.5" fill="${P.ink}"/>
-          <path d="M${cx} ${cy - 2} L${cx - 2} ${cy + 4} L${cx + 2} ${cy + 4}" fill="none" stroke="${P.ink}" stroke-width="1.3"/>
-          <path d="M${cx - 6} ${cy + 8} Q${cx} ${cy + 12} ${cx + 6} ${cy + 8}" fill="none" stroke="${P.ink}" stroke-width="1.4" stroke-linecap="round"/>
-        </g>
-      `;
-
-      let innerArt = '';
-
-      if (card.suit === 'majeur') {
-        switch (card.id) {
-          case 0: // LE MAT (fidèle à la capture de gauche)
-            innerArt = `${rockyGround}
-              <!-- Animal bleu sautant sur la jambe droite -->
-              <path d="M22 92 Q26 76 38 82 L44 92 L46 106 L34 114 L24 110 L26 98 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M22 92 Q26 76 38 82 L44 92 L46 106 L34 114 L24 110 L26 98 Z" fill="url(#wcHatch)"/>
-              <circle cx="28" cy="84" r="1.3" fill="${P.ink}"/>
-              <!-- Jambe gauche et chaussure rouge -->
-              <path d="M48 84 L42 114 L50 116 L57 88 Z" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M40 114 L50 116 L49 123 L35 121 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.5"/>
-              <!-- Jambe droite et chausse jaune -->
-              <path d="M58 84 L66 112 L74 110 L65 82 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M66 112 L76 110 L78 117 L66 118 Z" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.4"/>
-              <!-- Tunique rayée rouge et vert avec col jaune à grelots -->
-              <path d="M43 44 L64 44 L67 86 L41 86 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.7"/>
-              <line x1="48" y1="44" x2="47" y2="86" stroke="${P.green}" stroke-width="3.5"/>
-              <line x1="55" y1="44" x2="55" y2="86" stroke="${P.green}" stroke-width="3.5"/>
-              <line x1="61" y1="44" x2="62" y2="86" stroke="${P.green}" stroke-width="3.5"/>
-              <path d="M41 44 L53 54 L66 44 L62 39 L45 39 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/>
-              <!-- Manche bleue à gauche -->
-              <path d="M43 46 L31 54 L35 64 L44 56 Z" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.5"/>
-              <!-- Bâton rouge tenu main droite -->
-              <line x1="52" y1="126" x2="64" y2="70" stroke="${P.red}" stroke-width="3.2" stroke-linecap="round"/>
-              <line x1="52" y1="126" x2="64" y2="70" stroke="${P.ink}" stroke-width="1.1"/>
-              <!-- Bâton d'épaule et baluchon ocre -->
-              <line x1="22" y1="30" x2="76" y2="42" stroke="${P.sky}" stroke-width="3.2" stroke-linecap="round"/>
-              <line x1="22" y1="30" x2="76" y2="42" stroke="${P.ink}" stroke-width="1.1"/>
-              <path d="M18 30 Q26 14 38 28 Q34 40 20 38 Z" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M18 30 Q26 14 38 28 Q34 40 20 38 Z" fill="url(#wcHatch)"/>
-              <!-- Visage barbu et coiffe jaune à pointes et grelots -->
-              <circle cx="57" cy="28" r="8" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M62 28 Q66 34 60 38 L55 35" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.4"/>
-              <path d="M46 24 L42 12 L53 18 L58 8 L63 18 L72 14 L66 25 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-              <circle cx="42" cy="11" r="2.2" fill="${P.red}" stroke="${P.ink}" stroke-width="1"/>
-              <circle cx="58" cy="7" r="2.2" fill="${P.blue}" stroke="${P.ink}" stroke-width="1"/>
-              <circle cx="72" cy="13" r="2.2" fill="${P.red}" stroke="${P.ink}" stroke-width="1"/>
-            `;
-            break;
-
-          case 1: // I LE BATELEUR (fidèle à la capture du milieu)
-            innerArt = `${rockyGround}
-              <!-- Jambes vertes et souliers jaunes -->
-              <path d="M40 86 L36 116 L44 117 L48 88 Z" fill="${P.green}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M54 86 L58 115 L66 114 L61 86 Z" fill="${P.green}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M32 116 L45 117 L45 123 L30 122 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M57 115 L69 114 L71 120 L57 121 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/>
-              <!-- Table de jeu ocre avec pieds bleus -->
-              <polygon points="16,78 72,88 64,98 10,86" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.7"/>
-              <polygon points="10,86 64,98 64,104 10,92" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <rect x="20" y="94" width="6" height="24" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.5"/>
-              <rect x="52" y="101" width="6" height="22" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.5"/>
-              <!-- Objets sur la table : gobelets, deniers, couteau -->
-              <rect x="24" y="76" width="8" height="8" fill="${P.green}" stroke="${P.ink}" stroke-width="1.3"/>
-              <ellipse cx="40" cy="83" rx="6" ry="3.5" fill="${P.red}" stroke="${P.ink}" stroke-width="1.3"/>
-              <circle cx="34" cy="88" r="2.2" fill="${P.parchment}" stroke="${P.ink}" stroke-width="1.1"/>
-              <circle cx="48" cy="90" r="2.2" fill="${P.parchment}" stroke="${P.ink}" stroke-width="1.1"/>
-              <path d="M52 76 L56 88" stroke="${P.ink}" stroke-width="1.6"/>
-              <!-- Pourpoint bicolore bleu (gauche) et rouge (droite) -->
-              <path d="M38 44 L50 44 L50 86 L34 84 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.7"/>
-              <path d="M50 44 L62 44 L64 86 L50 86 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.7"/>
-              <!-- Manche jaune/verte à gauche et rouge/verte à droite -->
-              <path d="M38 46 Q20 52 24 68 L34 68 Q34 56 40 52 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M24 64 L34 64 L34 71 L24 71 Z" fill="${P.green}" stroke="${P.ink}" stroke-width="1.3"/>
-              <path d="M62 46 Q78 44 78 30 L70 30 Q70 40 60 44 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.5"/>
-              <!-- Baguette blanche tenue main gauche -->
-              <line x1="74" y1="30" x2="82" y2="18" stroke="${P.parchment}" stroke-width="3.5" stroke-linecap="round"/>
-              <line x1="74" y1="30" x2="82" y2="18" stroke="${P.ink}" stroke-width="1.3"/>
-              <!-- Tête bouclée blonde et grand chapeau rouge/vert/jaune -->
-              <circle cx="50" cy="31" r="8" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M41 28 Q41 38 46 39 M59 28 Q59 38 54 39" stroke="${P.yellow}" stroke-width="3.5" stroke-linecap="round"/>
-              <ellipse cx="50" cy="21" rx="26" ry="8" fill="${P.green}" stroke="${P.ink}" stroke-width="1.7"/>
-              <ellipse cx="50" cy="20" rx="22" ry="6" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.3"/>
-              <path d="M34 20 Q50 8 66 20 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.6"/>
-            `;
-            break;
-
-          case 2: // II LA PAPESSE
-            innerArt = `${greenGround}
-              <path d="M18 16 L82 16 L82 96 Q50 86 18 96 Z" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M26 42 L74 42 L80 120 L20 120 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.8"/>
-              <path d="M38 42 L62 42 L65 120 L35 120 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.5"/>
-              <circle cx="50" cy="30" r="8" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M40 24 L50 8 L60 24 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-              <line x1="42" y1="19" x2="58" y2="19" stroke="${P.red}" stroke-width="1.5"/>
-              <path d="M32 68 L50 72 L68 68 L68 92 L50 96 L32 92 Z" fill="${P.parchment}" stroke="${P.ink}" stroke-width="1.6"/>
-              <line x1="50" y1="72" x2="50" y2="96" stroke="${P.ink}" stroke-width="1.4"/>
-            `;
-            break;
-
-          case 3: // III L'IMPÉRATRICE
-            innerArt = `${greenGround}
-              <path d="M18 36 Q50 18 82 36 L78 96 L22 96 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M30 44 L70 44 L78 118 L22 118 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.8"/>
-              <path d="M38 44 L62 44 L58 74 L42 74 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.5"/>
-              <circle cx="50" cy="30" r="8" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M40 23 L43 13 L50 19 L57 13 L60 23 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/>
-              <line x1="25" y1="22" x2="25" y2="96" stroke="${P.yellow}" stroke-width="3"/>
-              <path d="M62 72 L82 72 L80 96 L72 106 L64 96 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-            `;
-            break;
-
-          case 4: // IV L'EMPEREUR
-            innerArt = `${greenGround}
-              <rect x="24" y="42" width="26" height="72" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M34 40 L64 44 L66 86 L34 86 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.8"/>
-              <path d="M32 40 L48 40 L48 92 L30 92 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M46 84 L74 88 L46 114" fill="none" stroke="${P.blue}" stroke-width="7" stroke-linecap="round"/>
-              <path d="M46 84 L74 88 L46 114" fill="none" stroke="${P.ink}" stroke-width="1.5"/>
-              <circle cx="52" cy="28" r="8" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M40 22 L52 10 L62 22 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/>
-              <line x1="74" y1="26" x2="74" y2="96" stroke="${P.yellow}" stroke-width="3"/>
-            `;
-            break;
-
-          case 5: // V LE PAPE
-            innerArt = `${greenGround}
-              <rect x="14" y="18" width="10" height="86" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.5"/>
-              <rect x="76" y="18" width="10" height="86" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M30 42 L70 42 L76 106 L24 106 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.8"/>
-              <path d="M46 42 L54 42 L54 106 L46 106 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.4"/>
-              <circle cx="50" cy="29" r="8" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M41 22 L50 7 L59 22 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/>
-              <circle cx="30" cy="112" r="5.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.4"/>
-              <path d="M20 118 L40 118 L42 128 L18 128 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.4"/>
-              <circle cx="70" cy="112" r="5.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.4"/>
-              <path d="M60 118 L80 118 L82 128 L58 128 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.4"/>
-            `;
-            break;
-
-          case 6: // VI L'AMOUREUX
-            innerArt = `${greenGround}
-              ${sunFace(50, 22, 11)}
-              <circle cx="24" cy="64" r="6.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M14 72 L34 72 L36 116 L12 116 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.5"/>
-              <circle cx="50" cy="68" r="6.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M40 76 L60 76 L62 116 L38 116 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-              <circle cx="76" cy="64" r="6.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M66 72 L86 72 L88 116 L64 116 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.5"/>
-            `;
-            break;
-
-          case 7: // VII LE CHARIOT
-            innerArt = `${greenGround}
-              <path d="M22 22 Q50 12 78 22 L74 32 L26 32 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.6"/>
-              <line x1="28" y1="32" x2="28" y2="74" stroke="${P.red}" stroke-width="2.5"/>
-              <line x1="72" y1="32" x2="72" y2="74" stroke="${P.red}" stroke-width="2.5"/>
-              <circle cx="50" cy="42" r="7" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <rect x="38" y="50" width="24" height="24" fill="${P.red}" stroke="${P.ink}" stroke-width="1.5"/>
-              <rect x="26" y="74" width="48" height="22" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.8"/>
-              <path d="M12 96 Q24 84 44 96 L44 120 L14 120 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M56 96 Q76 84 88 96 L86 120 L56 120 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.6"/>
-            `;
-            break;
-
-          case 8: // VIII LA JUSTICE
-            innerArt = `${greenGround}
-              <rect x="22" y="34" width="56" height="72" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M30 42 L70 42 L78 116 L22 116 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.8"/>
-              <path d="M30 42 L44 42 L40 116 L22 116 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.5"/>
-              <circle cx="50" cy="29" r="8" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M40 22 L44 13 L50 18 L56 13 L60 22 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/>
-              <line x1="20" y1="14" x2="20" y2="74" stroke="${P.sky}" stroke-width="3.5"/>
-              <line x1="20" y1="14" x2="20" y2="74" stroke="${P.ink}" stroke-width="1.4"/>
-              <line x1="66" y1="54" x2="90" y2="54" stroke="${P.yellow}" stroke-width="2.5"/>
-            `;
-            break;
-
-          case 9: // IX L'ERMITE
-            innerArt = `${rockyGround}
-              <path d="M36 32 Q58 28 68 48 L74 114 L34 114 Q30 75 36 32 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.8"/>
-              <path d="M48 36 L64 46 L68 114 L50 114 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.5"/>
-              <circle cx="48" cy="27" r="7.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <line x1="74" y1="48" x2="76" y2="116" stroke="${P.green}" stroke-width="3"/>
-              <rect x="18" y="42" width="14" height="20" rx="2" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-              <circle cx="25" cy="52" r="3.5" fill="${P.red}"/>
-            `;
-            break;
-
-          case 10: // X LA ROUE DE FORTUNE
-            innerArt = `${greenGround}
-              <path d="M36 112 L50 70 L64 112" fill="none" stroke="${P.red}" stroke-width="3.5"/>
-              <circle cx="50" cy="66" r="27" fill="none" stroke="${P.yellow}" stroke-width="6"/>
-              <circle cx="50" cy="66" r="30" fill="none" stroke="${P.ink}" stroke-width="1.6"/>
-              <line x1="50" y1="39" x2="50" y2="93" stroke="${P.red}" stroke-width="2.2"/>
-              <line x1="23" y1="66" x2="77" y2="66" stroke="${P.red}" stroke-width="2.2"/>
-              <rect x="40" y="22" width="20" height="12" rx="4" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M44 22 L50 12 L56 22 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.4"/>
-            `;
-            break;
-
-          case 11: // XI LA FORCE
-            innerArt = `${greenGround}
-              <path d="M36 80 Q68 72 78 94 L74 114 L38 114 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.8"/>
-              <circle cx="38" cy="82" r="12" fill="${P.red}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M36 38 L62 38 L66 114 L32 114 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.8"/>
-              <path d="M42 38 L56 38 L54 78 L44 78 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.5"/>
-              <circle cx="49" cy="27" r="7.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <ellipse cx="49" cy="18" rx="18" ry="5" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-            `;
-            break;
-
-          case 12: // XII LE PENDU
-            innerArt = `${greenGround}
-              <rect x="16" y="14" width="9" height="102" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-              <rect x="75" y="14" width="9" height="102" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-              <rect x="14" y="14" width="72" height="8" fill="${P.green}" stroke="${P.ink}" stroke-width="1.6"/>
-              <line x1="50" y1="22" x2="50" y2="52" stroke="${P.ink}" stroke-width="2.2"/>
-              <path d="M36 60 L64 60 L60 92 L40 92 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.8"/>
-              <circle cx="50" cy="100" r="8" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M40 104 Q50 115 60 104" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.4"/>
-            `;
-            break;
-
-          case 13: // XIII L'ARCANE SANS NOM
-            innerArt = `
-              <rect x="0" y="102" width="100" height="28" fill="${P.charcoal}"/>
-              <circle cx="28" cy="116" r="6.5" fill="${P.flesh}" stroke="${P.yellow}" stroke-width="1.4"/>
-              <circle cx="72" cy="116" r="6.5" fill="${P.flesh}" stroke="${P.yellow}" stroke-width="1.4"/>
-              <circle cx="46" cy="24" r="8" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M40 34 L54 34 L52 68 L40 68 Z" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <line x1="43" y1="68" x2="36" y2="102" stroke="${P.flesh}" stroke-width="4.5"/>
-              <line x1="50" y1="68" x2="62" y2="102" stroke="${P.flesh}" stroke-width="4.5"/>
-              <line x1="74" y1="22" x2="48" y2="102" stroke="${P.yellow}" stroke-width="3"/>
-              <path d="M74 22 Q42 16 22 34 Q46 28 74 26 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.6"/>
-            `;
-            break;
-
-          case 14: // XIV TEMPÉRANCE
-            innerArt = `${greenGround}
-              <path d="M16 38 Q36 30 44 52 L20 66 Z" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M84 38 Q64 30 56 52 L80 66 Z" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M36 40 L50 40 L50 116 L30 116 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.8"/>
-              <path d="M50 40 L64 40 L70 116 L50 116 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.8"/>
-              <circle cx="50" cy="28" r="8" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <rect x="22" y="56" width="11" height="15" rx="3" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.5"/>
-              <rect x="67" y="74" width="11" height="15" rx="3" fill="${P.red}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M33 62 Q50 64 67 78" fill="none" stroke="${P.sky}" stroke-width="3.5"/>
-            `;
-            break;
-
-          case 15: // XV LE DIABLE
-            innerArt = `
-              <rect x="0" y="106" width="100" height="24" fill="${P.charcoal}"/>
-              <path d="M12 34 Q34 26 42 50 L16 66 Z" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M88 34 Q66 26 58 50 L84 66 Z" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.5"/>
-              <rect x="40" y="36" width="20" height="30" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M36 66 L64 66 L66 86 L34 86 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.6"/>
-              <circle cx="50" cy="26" r="7.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M44 19 L38 7 M56 19 L62 7" stroke="${P.yellow}" stroke-width="3" stroke-linecap="round"/>
-              <rect x="34" y="86" width="32" height="20" fill="${P.red}" stroke="${P.ink}" stroke-width="1.6"/>
-              <circle cx="20" cy="96" r="5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.4"/>
-              <circle cx="80" cy="96" r="5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.4"/>
-            `;
-            break;
-
-          case 16: // XVI LA MAISON DIEU
-            innerArt = `${greenGround}
-              <rect x="34" y="34" width="32" height="76" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.8"/>
-              <path d="M36 30 L42 18 L50 26 L58 18 L64 30 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M18 12 L44 32 L34 40 L62 50" fill="none" stroke="${P.red}" stroke-width="4" stroke-linecap="round"/>
-              <circle cx="20" cy="46" r="3.5" fill="${P.red}"/>
-              <circle cx="80" cy="42" r="3.5" fill="${P.blue}"/>
-              <circle cx="82" cy="62" r="3.5" fill="${P.yellow}"/>
-              <circle cx="22" cy="92" r="5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.4"/>
-              <circle cx="78" cy="98" r="5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.4"/>
-            `;
-            break;
-
-          case 17: // XVII L'ÉTOILE
-            innerArt = `${greenGround}
-              <polygon points="50,6 54,17 65,17 56,24 60,35 50,28 40,35 44,24 35,17 46,17" fill="${P.yellow}" stroke="${P.red}" stroke-width="1.5"/>
-              <circle cx="20" cy="18" r="3" fill="${P.sky}" stroke="${P.ink}" stroke-width="1"/>
-              <circle cx="80" cy="18" r="3" fill="${P.sky}" stroke="${P.ink}" stroke-width="1"/>
-              <circle cx="16" cy="34" r="3" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1"/>
-              <circle cx="84" cy="34" r="3" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1"/>
-              <circle cx="46" cy="52" r="6.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M42 60 L54 60 L58 88 L46 106 L34 98 Z" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-              <rect x="24" y="72" width="9" height="12" rx="2" fill="${P.red}" stroke="${P.ink}" stroke-width="1.4"/>
-              <rect x="64" y="72" width="9" height="12" rx="2" fill="${P.red}" stroke="${P.ink}" stroke-width="1.4"/>
-              <path d="M26 84 L20 116 M68 84 L76 116" stroke="${P.sky}" stroke-width="3.5"/>
-            `;
-            break;
-
-          case 18: // XVIII LA LUNE
-            innerArt = `${greenGround}
-              <circle cx="50" cy="26" r="15" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-              <path d="M52 12 A13 13 0 1 0 52 38 A9 9 0 1 1 52 12 Z" fill="${P.red}"/>
-              <rect x="10" y="50" width="14" height="36" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <rect x="76" y="50" width="14" height="36" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M22 100 L36 88 L42 104 L24 108 Z" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M78 100 L64 88 L58 104 L76 108 Z" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <rect x="18" y="108" width="64" height="18" rx="5" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.6"/>
-            `;
-            break;
-
-          case 19: // XIX LE SOLEIL (fidèle à la capture de droite)
-            innerArt = `
-              <!-- Sol gris-bleu/pierre au bas -->
-              <rect x="0" y="108" width="100" height="22" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.4"/>
-              <rect x="0" y="108" width="100" height="22" fill="url(#wcHatch)"/>
-              <!-- Bande verte au-dessus du muret -->
-              <rect x="0" y="100" width="100" height="8" fill="${P.green}" stroke="${P.ink}" stroke-width="1.3"/>
-              <!-- Muret de briques rouge et ocre jaune -->
-              <rect x="10" y="76" width="80" height="24" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-              <line x1="10" y1="84" x2="90" y2="84" stroke="${P.ink}" stroke-width="1.2"/>
-              <line x1="10" y1="92" x2="90" y2="92" stroke="${P.ink}" stroke-width="1.2"/>
-              <rect x="10" y="94" width="80" height="6" fill="${P.red}" stroke="${P.ink}" stroke-width="1.2"/>
-              <!-- Grand soleil central avec visage et rayons rouges/jaunes -->
-              ${sunFace(50, 32, 16)}
-              <!-- Gouttes / rayons tombant du soleil -->
-              <path d="M24 44 L22 50 L26 50 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="0.9"/>
-              <path d="M76 44 L74 50 L78 50 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="0.9"/>
-              <path d="M20 58 L18 64 L22 64 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="0.9"/>
-              <path d="M80 58 L78 64 L82 64 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="0.9"/>
-              <!-- Deux enfants enlacés devant le muret -->
-              <circle cx="38" cy="72" r="6" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M32 78 L44 78 L43 108 L33 108 Z" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M33 96 L43 96 L43 106 L33 106 Z" fill="${P.green}" stroke="${P.ink}" stroke-width="1.3"/>
-              <path d="M35 78 L41 78 L38 82 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.1"/>
-              <circle cx="62" cy="72" r="6" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M56 78 L68 78 L67 108 L57 108 Z" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M57 96 L67 96 L67 106 L57 106 Z" fill="${P.green}" stroke="${P.ink}" stroke-width="1.3"/>
-              <path d="M59 78 L65 78 L62 82 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.1"/>
-            `;
-            break;
-
-          case 20: // XX LE JUGEMENT
-            innerArt = `${greenGround}
-              <path d="M18 26 Q50 8 82 26" fill="none" stroke="${P.red}" stroke-width="3"/>
-              <circle cx="50" cy="24" r="7" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M38 32 L62 32 L66 52 L34 52 Z" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M54 28 L74 50 L64 54 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.4"/>
-              <rect x="34" y="102" width="32" height="18" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-              <circle cx="50" cy="78" r="6" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <rect x="43" y="84" width="14" height="18" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <circle cx="22" cy="96" r="5.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.4"/>
-              <circle cx="78" cy="96" r="5.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.4"/>
-            `;
-            break;
-
-          case 21: // XXI LE MONDE
-            innerArt = `
-              <circle cx="15" cy="16" r="7.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.4"/>
-              <circle cx="85" cy="16" r="7.5" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.4"/>
-              <circle cx="15" cy="114" r="7.5" fill="${P.red}" stroke="${P.ink}" stroke-width="1.4"/>
-              <circle cx="85" cy="114" r="7.5" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.4"/>
-              <ellipse cx="50" cy="65" rx="27" ry="44" fill="none" stroke="${P.green}" stroke-width="6"/>
-              <ellipse cx="50" cy="65" rx="30" ry="47" fill="none" stroke="${P.ink}" stroke-width="1.5"/>
-              <circle cx="50" cy="40" r="6.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M45 48 L55 48 L53 78 L47 78 Z" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.5"/>
-              <path d="M36 54 Q50 70 64 52" fill="none" stroke="${P.red}" stroke-width="4.5" stroke-linecap="round"/>
-            `;
-            break;
-        }
-        return `<svg class="${sizeClass}" viewBox="0 0 110 170" xmlns="http://www.w3.org/2000/svg">${buildWoodcutFrame(card, innerArt, isLarge)}</svg>`;
-      }
-
-      // ==================== FIGURES DE COUR (VALET, CAVALIER, REINE, ROI) ====================
-      const isCourt = ['Valet', 'Cavalier', 'Reine', 'Roi'].includes(card.num);
-      if (isCourt) {
-        const suitTheme = {
-          batons: { primary: P.red, secondary: P.yellow, accent: P.green },
-          coupes: { primary: P.blue, secondary: P.yellow, accent: P.red },
-          epees:  { primary: P.sky, secondary: P.red, accent: P.yellow },
-          deniers:{ primary: P.yellow, secondary: P.green, accent: P.red }
-        }[card.suit];
-
-        const suitEmblem = (x, y) => {
-          if (card.suit === 'batons') {
-            return `<line x1="${x}" y1="${y-28}" x2="${x}" y2="${y+26}" stroke="${P.green}" stroke-width="5" stroke-linecap="round"/>
-                    <line x1="${x}" y1="${y-28}" x2="${x}" y2="${y+26}" stroke="${P.ink}" stroke-width="1.4"/>`;
-          }
-          if (card.suit === 'coupes') {
-            return `<path d="M${x-9} ${y-14} L${x+9} ${y-14} L${x+6} ${y} L${x-6} ${y} Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/>
-                    <line x1="${x}" y1="${y}" x2="${x}" y2="${y+10}" stroke="${P.yellow}" stroke-width="3"/>`;
-          }
-          if (card.suit === 'epees') {
-            return `<line x1="${x}" y1="${y-32}" x2="${x}" y2="${y+16}" stroke="${P.sky}" stroke-width="4"/>
-                    <line x1="${x}" y1="${y-32}" x2="${x}" y2="${y+16}" stroke="${P.ink}" stroke-width="1.4"/>
-                    <line x1="${x-8}" y1="${y+6}" x2="${x+8}" y2="${y+6}" stroke="${P.yellow}" stroke-width="3.5"/>`;
-          }
-          return `<circle cx="${x}" cy="${y}" r="11" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-                  <circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${P.red}" stroke-width="1.4"/>`;
-        };
-
-        let courtArt = greenGround;
-
-        if (card.num === 'Valet') {
-          courtArt += `
-            <path d="M36 42 L50 42 L50 88 L32 88 Z" fill="${suitTheme.primary}" stroke="${P.ink}" stroke-width="1.6"/>
-            <path d="M50 42 L64 42 L68 88 L50 88 Z" fill="${suitTheme.secondary}" stroke="${P.ink}" stroke-width="1.6"/>
-            <line x1="42" y1="88" x2="38" y2="112" stroke="${P.red}" stroke-width="5"/>
-            <line x1="58" y1="88" x2="62" y2="112" stroke="${P.blue}" stroke-width="5"/>
-            <circle cx="50" cy="30" r="8" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-            <path d="M38 23 L62 23 L58 15 L42 15 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.5"/>
-            ${suitEmblem(76, 64)}
-          `;
-        } else if (card.num === 'Cavalier') {
-          courtArt += `
-            <path d="M22 88 Q36 70 64 76 L76 58 L84 64 L72 90 L76 114 L66 114 L62 96 L34 96 L26 114 L18 114 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-            <path d="M38 40 L58 40 L62 76 L36 76 Z" fill="${suitTheme.primary}" stroke="${P.ink}" stroke-width="1.6"/>
-            <circle cx="48" cy="28" r="7.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-            <path d="M38 22 L58 22 L52 12 L44 12 Z" fill="${suitTheme.secondary}" stroke="${P.ink}" stroke-width="1.5"/>
-            ${suitEmblem(22, 50)}
-          `;
-        } else if (card.num === 'Reine') {
-          courtArt += `
-            <rect x="22" y="34" width="56" height="72" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.5"/>
-            <path d="M28 40 L72 40 L78 114 L22 114 Z" fill="${suitTheme.primary}" stroke="${P.ink}" stroke-width="1.8"/>
-            <path d="M40 40 L60 40 L64 114 L36 114 Z" fill="${suitTheme.secondary}" stroke="${P.ink}" stroke-width="1.5"/>
-            <circle cx="50" cy="27" r="8" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-            <path d="M40 20 L44 10 L50 16 L56 10 L60 20 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/>
-            ${suitEmblem(24, 64)}
-          `;
-        } else {
-          courtArt += `
-            <rect x="20" y="32" width="60" height="74" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/>
-            <path d="M26 38 L74 38 L80 114 L20 114 Z" fill="${suitTheme.primary}" stroke="${P.ink}" stroke-width="1.8"/>
-            <path d="M38 38 L62 38 L58 88 L42 88 Z" fill="${suitTheme.secondary}" stroke="${P.ink}" stroke-width="1.5"/>
-            <circle cx="50" cy="26" r="8.5" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-            <path d="M38 18 L43 8 L50 15 L57 8 L62 18 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-            ${suitEmblem(76, 62)}
-          `;
-        }
-
-        return `<svg class="${sizeClass}" viewBox="0 0 110 170" xmlns="http://www.w3.org/2000/svg">${buildWoodcutFrame(card, courtArt, isLarge)}</svg>`;
-      }
-
-      // ==================== ARCANES NUMÉRAUX (AS À X) ====================
-      const romanMap = { "As": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10 };
-      const count = romanMap[card.num] || 1;
-
-      const renderPip = (x, y, scale = 1) => {
-        if (card.suit === 'deniers') {
-          return `<g transform="translate(${x},${y}) scale(${scale})">
-            <circle cx="0" cy="0" r="11" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-            <circle cx="0" cy="0" r="7.5" fill="${P.red}" stroke="${P.ink}" stroke-width="1.1"/>
-            <path d="M-5 0 L5 0 M0 -5 L0 5 M-3.5 -3.5 L3.5 3.5 M-3.5 3.5 L3.5 -3.5" stroke="${P.yellow}" stroke-width="1.6"/>
-          </g>`;
-        }
-        if (card.suit === 'coupes') {
-          return `<g transform="translate(${x},${y}) scale(${scale})">
-            <path d="M-9 -10 L9 -10 L7 1 Q0 6 -7 1 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/>
-            <path d="M-8 -6 L8 -6" stroke="${P.red}" stroke-width="2"/>
-            <rect x="-2" y="3" width="4" height="6" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.2"/>
-            <path d="M-7 9 L7 9 L9 12 L-9 12 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.4"/>
-          </g>`;
-        }
-        if (card.suit === 'batons') {
-          return `<g transform="translate(${x},${y}) scale(${scale})">
-            <rect x="-3.5" y="-16" width="7" height="32" rx="3" fill="${P.green}" stroke="${P.ink}" stroke-width="1.5"/>
-            <path d="M-3.5 -6 L3.5 -2 M-3.5 4 L3.5 8" stroke="${P.yellow}" stroke-width="2"/>
-          </g>`;
-        }
-        return `<g transform="translate(${x},${y}) scale(${scale})">
-          <path d="M0 -18 L3.5 -12 L2.5 8 L-2.5 8 L-3.5 -12 Z" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.4"/>
-          <rect x="-7" y="8" width="14" height="3" rx="1" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.2"/>
-          <rect x="-2" y="11" width="4" height="6" fill="${P.red}" stroke="${P.ink}" stroke-width="1.2"/>
-        </g>`;
-      };
-
-      if (count === 1) {
-        let aceArt = '';
-        if (card.suit === 'deniers') {
-          aceArt += `
-            <circle cx="50" cy="65" r="32" fill="${P.yellow}" stroke="${P.ink}" stroke-width="2"/>
-            <circle cx="50" cy="65" r="22" fill="${P.red}" stroke="${P.ink}" stroke-width="1.6"/>
-            <circle cx="50" cy="65" r="13" fill="${P.green}" stroke="${P.ink}" stroke-width="1.5"/>
-            <path d="M50 33 L50 97 M18 65 L82 65" stroke="${P.yellow}" stroke-width="2.5"/>
-          `;
-        } else if (card.suit === 'coupes') {
-          aceArt += `
-            <path d="M26 32 L74 32 L68 68 Q50 82 32 68 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="2"/>
-            <path d="M30 42 L70 42 L68 54 L32 54 Z" fill="${P.red}" stroke="${P.ink}" stroke-width="1.5"/>
-            <rect x="44" y="74" width="12" height="22" fill="${P.blue}" stroke="${P.ink}" stroke-width="1.6"/>
-            <path d="M28 96 L72 96 L78 108 L22 108 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.8"/>
-          `;
-        } else if (card.suit === 'batons') {
-          aceArt += `
-            <path d="M62 62 Q82 58 88 70 Q82 82 62 78 Z" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.6"/>
-            <rect x="44" y="14" width="12" height="102" rx="5" fill="${P.green}" stroke="${P.ink}" stroke-width="2"/>
-            <path d="M44 34 L30 24 M56 52 L70 42 M44 82 L30 92" stroke="${P.red}" stroke-width="3.5" stroke-linecap="round"/>
-            <circle cx="58" cy="70" r="7" fill="${P.flesh}" stroke="${P.ink}" stroke-width="1.6"/>
-          `;
-        } else {
-          aceArt += `
-            <path d="M62 78 Q82 74 88 86 Q82 98 62 94 Z" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.6"/>
-            <path d="M50 14 L57 28 L55 80 L45 80 L43 28 Z" fill="${P.sky}" stroke="${P.ink}" stroke-width="1.8"/>
-            <rect x="32" y="80" width="36" height="6" rx="2" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-            <rect x="46" y="86" width="8" height="22" fill="${P.red}" stroke="${P.ink}" stroke-width="1.6"/>
-            <path d="M34 32 L40 18 L50 26 L60 18 L66 32 Z" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.6"/>
-          `;
-        }
-        return `<svg class="${sizeClass}" viewBox="0 0 110 170" xmlns="http://www.w3.org/2000/svg">${buildWoodcutFrame(card, aceArt, isLarge)}</svg>`;
-      }
-
-      const layouts = {
-        2: [[50, 34], [50, 96]],
-        3: [[50, 26], [50, 65], [50, 104]],
-        4: [[32, 34], [68, 34], [32, 96], [68, 96]],
-        5: [[30, 30], [70, 30], [50, 65], [30, 100], [70, 100]],
-        6: [[32, 26], [68, 26], [32, 65], [68, 65], [32, 104], [68, 104]],
-        7: [[32, 24], [68, 24], [50, 46], [32, 68], [68, 68], [32, 106], [68, 106]],
-        8: [[32, 22], [68, 22], [32, 51], [68, 51], [32, 80], [68, 80], [32, 108], [68, 108]],
-        9: [[30, 22], [70, 22], [30, 51], [70, 51], [50, 65], [30, 80], [70, 80], [30, 108], [70, 108]],
-        10:[[30, 20], [70, 20], [50, 38], [30, 56], [70, 56], [30, 76], [70, 76], [50, 92], [30, 110], [70, 110]]
-      };
-
-      const scale = count >= 8 ? 0.72 : (count >= 6 ? 0.82 : 0.95);
-      const pts = layouts[count] || layouts[2];
-
-      let ornament = '';
-      if (card.suit === 'batons' && count >= 3) {
-        ornament = `<path d="M24 26 L76 104 M76 26 L24 104" stroke="${P.red}" stroke-width="3" stroke-opacity="0.75"/>`;
-      } else if (card.suit === 'epees' && count >= 2) {
-        ornament = `<ellipse cx="50" cy="65" rx="28" ry="42" fill="none" stroke="${P.green}" stroke-width="3" stroke-dasharray="6 4"/>`;
-      } else if ((card.suit === 'deniers' || card.suit === 'coupes') && count >= 4) {
-        ornament = `<path d="M50 44 Q58 56 50 65 Q42 56 50 44 M50 86 Q58 74 50 65 Q42 74 50 86" fill="${P.green}" stroke="${P.ink}" stroke-width="1"/>`;
-      }
-
-      const pipsSvg = pts.map(([px, py]) => renderPip(px, py, scale)).join('');
-      const numArt = `${ornament}${pipsSvg}`;
-
-      return `<svg class="${sizeClass}" viewBox="0 0 110 170" xmlns="http://www.w3.org/2000/svg">${buildWoodcutFrame(card, numArt, isLarge)}</svg>`;
-    }
-
-    /**
-     * Retourne le libellé français et les couleurs d'accent d'une famille
-     */
-// ... existing code ...
-      cardsGrid.innerHTML = filteredCards.map((card, idx) => {
-        const meta = getSuitMeta(card.suit);
-        return `
-          <button
-            type="button"
-            onclick="openCardModal(${idx})"
-            class="tarot-card-frame group relative aspect-[1/1.75] rounded-[14px] border border-[#1b1917]/80 ${meta.border} p-0.5 flex items-center justify-center text-center shadow-sm hover:shadow-lg hover:border-amber-600 dark:hover:border-tarot-gold focus:outline-none focus:ring-2 focus:ring-tarot-gold cursor-pointer overflow-hidden"
-            title="${card.name} — Cliquer pour lire la fiche"
-          >
-            <div class="w-full h-full rounded-[11px] overflow-hidden flex items-center justify-center transform group-hover:scale-[1.03] transition-transform duration-200">
-              ${getCardSvg(card, false)}
-            </div>
-          </button>
-        `;
-      }).join('');
-    }
-
-    /**
-     * Ouvre la fiche détaillée d'une carte à partir de son index dans filteredCards
-     */
-    function openCardModal(index) {
-      if (filteredCards.length === 0) return;
-      activeCardIndex = (index + filteredCards.length) % filteredCards.length;
-      const card = filteredCards[activeCardIndex];
-      const meta = getSuitMeta(card.suit);
-
-      // Mise à jour de l'en-tête
-      document.getElementById('modalBadge').textContent = meta.label;
-      document.getElementById('modalNumber').textContent = `Arcane ${card.num}`;
-      document.getElementById('modalTitle').textContent = card.name;
-      document.getElementById('modalKeywords').textContent = card.keywords;
-
-      // Grande vignette visuelle dans la fiche (gravure sur bois encadrée)
-      document.getElementById('modalCardVisual').innerHTML = `
-        <div class="w-full h-full rounded-[10px] overflow-hidden flex items-center justify-center">
-          ${getCardSvg(card, true)}
-        </div>
-      `;
-
-      // Sens général
-// ... existing code ...
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarot de Marseille — Répertoire des 78 arcanes</title>
+<style>
+:root{--bg:#f4f1eb;--paper:#fffdf8;--ink:#282431;--muted:#766f7b;--gold:#b58a3a;--line:#e4dccd;--purple:#4b365f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(120deg,#30253d,#59436a);color:#fff;padding:26px clamp(16px,4vw,48px)}
+header h1{margin:0 0 5px;font:700 clamp(24px,4vw,36px) Georgia,serif}header p{margin:0;color:#e5dce9}
+main{max-width:1450px;margin:auto;padding:22px clamp(12px,3vw,34px) 50px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+input,select{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:white;color:var(--ink);font:inherit}
+input{flex:1;min-width:190px}.count{color:var(--muted);font-size:13px;margin-left:auto}
+.section-title{display:flex;align-items:center;gap:12px;margin:22px 0 12px;font:700 22px Georgia,serif}
+.section-title:after{content:"";height:1px;background:var(--line);flex:1}
+.deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:10px}
+.card{border:1px solid #d6c9b3;background:var(--paper);border-radius:9px;padding:7px 5px 9px;min-height:130px;cursor:pointer;text-align:center;box-shadow:0 2px 5px #33261a12;transition:.15s}
+.card:hover,.card:focus-visible{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 5px 14px #33261a20;outline:none}
+.card .art{height:83px;border:1px solid #bba77f;border-radius:4px;margin:0 auto 6px;width:57px;background:linear-gradient(145deg,#fffef7,#eee4cf);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#493b2c;position:relative}
+.art .roman{font:12px Georgia,serif;position:absolute;top:3px;left:0;right:0}
+.art .symbol{font:29px Georgia,serif;color:#76532b}.art .mini{font:8px Georgia,serif;position:absolute;bottom:3px}
+.card .name{font-size:11px;font-weight:650;line-height:1.2}
+.card.hidden{display:none}
+.panel{display:none;position:fixed;inset:0;background:#17121dbb;z-index:5;padding:18px;overflow:auto}
+.panel.open{display:flex;align-items:flex-start;justify-content:center}
+.sheet{width:min(850px,100%);background:var(--paper);border-radius:15px;padding:24px;position:relative;margin:auto;box-shadow:0 20px 70px #0005}
+.close{position:absolute;right:14px;top:12px;border:0;background:#eee7dc;border-radius:50%;width:36px;height:36px;font-size:21px;cursor:pointer}
+.sheet h2{font:700 29px Georgia,serif;margin:0 45px 3px 0;color:var(--purple)}
+.kicker{color:var(--gold);font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.1em}
+.general{background:#f3ecdf;border-left:4px solid var(--gold);padding:12px 15px;border-radius:7px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.meaning{border:1px solid var(--line);border-radius:9px;padding:12px}
+.meaning h3{margin:0 0 8px;font-size:15px;color:var(--purple)}
+.meaning p{margin:6px 0;font-size:14px}
+.tag{display:inline-block;font-size:10px;font-weight:800;border-radius:20px;padding:2px 7px;margin-right:5px}
+.pos{background:#e2f1e7;color:#28613c}.neg{background:#f8e5e2;color:#8b342b}
+.extra{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.extra div{background:#f6f3ed;border-radius:8px;padding:12px}.extra h3{margin:0 0 5px;font-size:14px}
+.note{font-size:12px;color:var(--muted);margin-top:22px}
+@media(max-width:600px){.grid,.extra{grid-template-columns:1fr}.deck{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:7px}.card{min-height:120px}.sheet{padding:19px}}
+</style></head><body>
+<header><h1>Tarot de Marseille</h1><p>Répertoire interactif des 78 arcanes · significations positives et négatives</p></header>
+<main>
+<div class="toolbar"><input id="search" type="search" placeholder="Rechercher une carte…"><select id="family"><option value="all">Tous les arcanes</option><option value="major">Arcanes majeurs</option><option value="minor">Arcanes mineurs</option></select><span class="count" id="count"></span></div>
+<h2 class="section-title">Les 22 arcanes majeurs</h2><div class="deck" id="majors"></div>
+<h2 class="section-title">Les 56 arcanes mineurs</h2><div class="deck" id="minors"></div>
+<p class="note">Les interprétations sont des pistes symboliques traditionnelles et générales. Elles ne constituent ni des prédictions certaines ni des conseils médicaux, juridiques ou financiers. En santé, le tarot ne remplace jamais un avis médical.</p>
+</main>
+<div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="cardTitle"><article class="sheet"><button class="close" id="close" aria-label="Fermer">×</button><div class="kicker" id="familyName"></div><h2 id="cardTitle"></h2><div class="general"><strong>Signification générale</strong><div id="general"></div></div><div class="grid" id="meanings"></div><div class="extra"><div><h3>Personnage / profil</h3><div id="person"></div></div><div><h3>Lieux / environnements</h3><div id="place"></div></div></div></article></div>
+<script>
+const cards = [{"name":"Le Mat","family":"Arcanes majeurs","general":"Liberté, départ, spontanéité, aventure et imprévu.","work":["Travail indépendant, nouveau départ ou changement de voie. Oser sortir du cadre.","Prise de risque, projet mal préparé ou instabilité professionnelle."],"money":["Flux irréguliers, opportunité inattendue, besoin de liberté financière.","Dépenses impulsives, manque de prévoyance ou situation financière incertaine."],"health":["Vitalité, besoin de mouvement et d'air. Écouter son corps sans excès.","Négligence de soi, fatigue liée à la dispersion ou imprudence."],"love":["Rencontre spontanée, relation libre et nouvelle aventure.","Instabilité, fuite de l'engagement ou comportement imprévisible."],"person":"Personnage libre, voyageur, marginal, personne indépendante ou difficile à cerner.","place":"Route, gare, lieu de passage, espace ouvert, destination inconnue."},{"name":"Le Bateleur","family":"Arcanes majeurs","general":"Initiative, potentiel, habileté, commencement et capacité à agir.","work":["Nouveau poste, lancement d'activité, apprentissage et talent à développer.","Manque d'expérience, dispersion, promesses non tenues ou manipulation."],"money":["Petite rentrée d'argent, occasion à saisir, capacité à créer des ressources.","Débutant en gestion, achat impulsif ou projet sans budget solide."],"health":["Énergie de départ, dynamisme et envie de prendre soin de soi.","Nervosité, excès d'activité ou tendance à vouloir tout essayer."],"love":["Flirt, rencontre, séduction et début de relation.","Immaturité, jeu de séduction, manque de sincérité ou relation superficielle."],"person":"Jeune personne, débutant, artisan, commerçant, étudiant ou personne débrouillarde.","place":"Atelier, commerce, bureau, salle de formation ou lieu de lancement."},{"name":"La Papesse","family":"Arcanes majeurs","general":"Intuition, patience, savoir caché, observation et maturation.","work":["Études, recherche, travail discret, expertise et préparation en coulisses.","Silence pesant, informations retenues, passivité ou manque de communication."],"money":["Épargne, prudence, étude d'un placement avant décision.","Argent bloqué, secret financier ou attente trop longue."],"health":["Repos, écoute des signaux du corps et prévention.","Symptômes tus, inquiétude intérieure ou attente qui retarde une consultation."],"love":["Lien profond, pudeur, fidélité et sentiments intériorisés.","Froideur, non-dits, distance ou secret dans la relation."],"person":"Femme sage, personne réservée, enseignante, chercheuse ou confidente.","place":"Bibliothèque, école, cabinet, lieu calme, institution ou pièce retirée."},{"name":"L'Impératrice","family":"Arcanes majeurs","general":"Créativité, intelligence, communication, abondance et expression.","work":["Réussite par les idées, échanges, négociation et créativité.","Bavardage, orgueil, dispersion ou difficulté à concrétiser."],"money":["Bonne capacité à faire fructifier ses ressources et à négocier.","Dépenses de confort, vanité ou décisions financières superficielles."],"health":["Vitalité, expression et équilibre par les activités stimulantes.","Surmenage mental, agitation ou difficulté à ralentir."],"love":["Charme, dialogue, complicité et relation épanouissante.","Jalousie, paroles blessantes, séduction intéressée ou domination."],"person":"Femme active, communicante, créative, mère ou responsable.","place":"Bureau, espace culturel, salon, lieu de communication ou entreprise créative."},{"name":"L'Empereur","family":"Arcanes majeurs","general":"Stabilité, autorité, structure, maîtrise et construction durable.","work":["Responsabilité, management, poste stable et concrétisation d'un projet.","Rigidité, autoritarisme, blocage hiérarchique ou contrôle excessif."],"money":["Sécurité matérielle, patrimoine et gestion structurée.","Rigidité budgétaire, dépenses imposées ou refus d'adapter sa stratégie."],"health":["Endurance, discipline et recherche de stabilité.","Tension liée au contrôle, raideur ou difficulté à se reposer."],"love":["Engagement, fiabilité, protection et relation solide.","Possessivité, domination, froideur ou rapport de force."],"person":"Homme mûr, dirigeant, supérieur, père ou personne fiable.","place":"Administration, entreprise, bâtiment officiel, maison familiale ou bureau de direction."},{"name":"Le Pape","family":"Arcanes majeurs","general":"Conseil, transmission, valeurs, protection et médiation.","work":["Formation, mentorat, institution, conseil et travail reconnu.","Conformisme, morale imposée, dépendance à l'autorité ou conseil discutable."],"money":["Conseil avisé, gestion prudente et soutien d'une institution.","Dépendance à un conseiller, frais institutionnels ou croyances financières rigides."],"health":["Recherche d'accompagnement, prévention et hygiène de vie.","Remèdes suivis sans recul, culpabilité ou dépendance à un avis extérieur."],"love":["Union sincère, dialogue, fidélité et engagement fondé sur des valeurs.","Relation conventionnelle, jugement, morale pesante ou influence extérieure."],"person":"Conseiller, enseignant, thérapeute, religieux, médiateur ou personne expérimentée.","place":"École, institution, lieu de culte, cabinet de conseil ou organisme officiel."},{"name":"L'Amoureux","family":"Arcanes majeurs","general":"Choix du cœur, attraction, union, hésitation et valeurs personnelles.","work":["Choix d'orientation, partenariat, décision importante à mûrir.","Indécision, conflit de valeurs, tentation ou choix subi."],"money":["Choix financier à arbitrer, association ou achat important.","Dépenses affectives, hésitation coûteuse ou mauvais accord."],"health":["Équilibre entre besoins et envies, soutien relationnel.","Stress d'un choix difficile ou excès liés aux tentations."],"love":["Amour, rencontre, rapprochement et choix amoureux.","Triangle, ambiguïté, rivalité ou incapacité à choisir."],"person":"Personne séduisante, partenaire, prétendant ou personne à la croisée des chemins.","place":"Lieu de rencontre, fête, carrefour, espace convivial ou lieu de choix."},{"name":"Le Chariot","family":"Arcanes majeurs","general":"Avancée, victoire, ambition, déplacement et maîtrise de la direction.","work":["Promotion, réussite, mobilité, projet qui avance rapidement.","Précipitation, rivalité, ambition excessive ou perte de contrôle."],"money":["Progression des revenus par l'action et la détermination.","Dépenses liées au déplacement, au véhicule ou à une ambition trop coûteuse."],"health":["Dynamisme, mouvement et motivation.","Surmenage, précipitation ou difficulté à lever le pied."],"love":["Relation qui progresse, conquête et projet commun.","Volonté de dominer, compétition ou relation menée trop vite."],"person":"Personne ambitieuse, voyageur, commercial, conducteur ou chef de projet.","place":"Route, véhicule, gare, entreprise en expansion ou lieu de déplacement."},{"name":"La Justice","family":"Arcanes majeurs","general":"Équilibre, vérité, responsabilité, décision et conséquences.","work":["Contrat, examen, procédure, décision officielle et reconnaissance du mérite.","Litige, jugement sévère, injustice ou conséquences d'une erreur."],"money":["Comptes équilibrés, régularisation et décision financière claire.","Dette, pénalité, déséquilibre ou mauvaise lecture d'un contrat."],"health":["Recherche d'équilibre, suivi rigoureux et prévention.","Rigidité, stress ou besoin de faire évaluer un problème."],"love":["Relation équitable, engagement clair et respect mutuel.","Froideur, reproches, comptes à régler ou séparation juridique."],"person":"Personne rigoureuse, juriste, magistrat, comptable ou arbitre.","place":"Tribunal, administration, cabinet juridique, bureau de comptabilité."},{"name":"L'Hermite","family":"Arcanes majeurs","general":"Introspection, prudence, sagesse, lenteur et recherche de vérité.","work":["Expertise, travail autonome, bilan de carrière et progression patiente.","Isolement, retard, pessimisme ou refus de transmettre."],"money":["Épargne, sobriété, stratégie à long terme et prudence.","Ressources limitées, peur de dépenser ou immobilisme financier."],"health":["Repos, recul, rythme modéré et écoute de soi.","Fatigue persistante, isolement ou tendance à trop attendre avant de demander de l'aide."],"love":["Relation profonde, fidélité et besoin de temps.","Solitude, distance affective ou fermeture émotionnelle."],"person":"Personne mûre, spécialiste, chercheur, conseiller discret ou solitaire.","place":"Bibliothèque, cabinet, lieu isolé, espace de retraite ou chemin tranquille."},{"name":"La Roue de Fortune","family":"Arcanes majeurs","general":"Changement de cycle, opportunité, mouvement et retournement de situation.","work":["Mutation, changement de poste, occasion soudaine et évolution.","Instabilité, répétition d'un problème ou impression de subir les événements."],"money":["Amélioration possible, opportunité et variation favorable des ressources.","Revenus fluctuants, dépenses imprévues ou pari risqué."],"health":["Renouveau, regain d'énergie et évolution des habitudes.","Hauts et bas, rythme irrégulier ou difficulté à stabiliser une routine."],"love":["Nouvelle étape, rencontre inattendue ou évolution du couple.","Instabilité, relation cyclique ou retour des mêmes conflits."],"person":"Personne mobile, opportuniste, adaptable ou liée au changement.","place":"Lieu de passage, entreprise en mutation, marché, voyage ou espace animé."},{"name":"La Force","family":"Arcanes majeurs","general":"Courage, maîtrise de soi, énergie, patience et détermination.","work":["Capacité à surmonter un obstacle, leadership calme et persévérance.","Forcer les choses, colère, épuisement ou volonté trop dominante."],"money":["Discipline, négociation ferme et capacité à défendre ses intérêts.","Dépenses impulsives, prise de risque par excès de confiance."],"health":["Énergie, résistance et volonté de prendre soin de soi.","Tensions, fatigue par sur-effort ou émotions contenues."],"love":["Passion maîtrisée, loyauté et capacité à dépasser une difficulté à deux.","Rapport de force, jalousie, colère ou domination."],"person":"Personne courageuse, sportive, énergique, protectrice ou déterminée.","place":"Salle de sport, lieu de soin, espace de défi ou environnement exigeant."},{"name":"Le Pendu","family":"Arcanes majeurs","general":"Pause, lâcher-prise, attente, sacrifice et changement de perspective.","work":["Période de réflexion, projet suspendu, reconversion à préparer.","Blocage, passivité, sacrifice inutile ou situation qui stagne."],"money":["Attente d'un paiement, immobilisation temporaire ou révision des priorités.","Argent immobilisé, dépendance ou sacrifice financier excessif."],"health":["Repos forcé, ralentissement et nécessité de changer de rythme.","Épuisement, impression d'impuissance ou négligence de ses besoins."],"love":["Pause dans la relation, dévouement et regard différent sur l'autre.","Relation bloquée, sacrifice à sens unique ou attente interminable."],"person":"Personne en retrait, aidant, personne patiente ou en transition.","place":"Lieu d'attente, hôpital, salle de repos, endroit calme ou situation suspendue."},{"name":"L'Arcane sans nom","family":"Arcanes majeurs","general":"Fin nécessaire, transformation radicale, nettoyage et renouveau.","work":["Fin d'une activité, restructuration et nouveau départ après une rupture.","Résistance au changement, rupture brutale ou peur de perdre ses repères."],"money":["Assainissement, clôture d'une situation et nouvelle stratégie.","Perte, coût d'une transition ou nécessité de couper certaines dépenses."],"health":["Renouvellement des habitudes et abandon de ce qui pèse.","Difficulté à accepter une étape, fatigue du changement ou besoin d'accompagnement."],"love":["Fin d'un cycle, transformation du couple ou libération d'un lien usé.","Rupture, rancœur, coupure ou refus de tourner la page."],"person":"Personne en transition, spécialiste du changement, personne qui clôt un chapitre.","place":"Lieu en travaux, déménagement, bâtiment à rénover ou espace vidé."},{"name":"Tempérance","family":"Arcanes majeurs","general":"Harmonie, patience, circulation, guérison symbolique et adaptation.","work":["Coopération, médiation, travail d'équipe et progression régulière.","Lenteur, compromis excessif ou manque de décision."],"money":["Gestion équilibrée, régularité et circulation saine de l'argent.","Petites fuites budgétaires, retard ou manque de cadre."],"health":["Apaisement, modération et équilibre des rythmes.","Déséquilibre qui dure, excès discrets ou besoin de suivi adapté."],"love":["Dialogue, douceur, réconciliation et relation apaisée.","Routine, tiédeur, évitement des sujets difficiles."],"person":"Personne diplomate, médiatrice, soignante ou conciliatrice.","place":"Lieu de soin, espace de détente, cuisine, lieu de rencontre ou de médiation."},{"name":"Le Diable","family":"Arcanes majeurs","general":"Désir, ambition, magnétisme, pouvoir matériel et attachement.","work":["Ambition forte, négociation, activité lucrative et influence.","Manipulation, dépendance, abus de pouvoir ou obsession du résultat."],"money":["Gain matériel, opportunité lucrative et sens des affaires.","Dette, spéculation, dépenses compulsives ou argent qui asservit."],"health":["Énergie intense et prise de conscience des excès.","Addiction, excès, stress ou comportements difficiles à maîtriser."],"love":["Passion, sensualité et attraction puissante.","Emprise, jalousie, mensonge ou relation toxique."],"person":"Personne charismatique, séductrice, influente ou intéressée.","place":"Lieu de pouvoir, commerce, milieu festif, espace de tentation ou de forte compétition."},{"name":"La Maison Dieu","family":"Arcanes majeurs","general":"Libération, révélation, rupture des structures et surprise.","work":["Changement soudain, réorganisation et vérité qui éclate.","Conflit, crise, erreur révélée ou effondrement d'une situation fragile."],"money":["Déblocage, vente ou réorganisation matérielle nécessaire.","Dépense imprévue, perte ou fragilité d'un montage financier."],"health":["Prise de conscience, besoin de relâcher la pression.","Stress brutal, épuisement ou événement qui impose une pause."],"love":["Vérité libératrice, remise à plat et nouveau départ possible.","Dispute, rupture soudaine ou désillusion."],"person":"Personne franche, imprévisible, rénovateur ou révélateur de vérité.","place":"Maison, chantier, bâtiment, lieu de crise ou structure en rénovation."},{"name":"L'Étoile","family":"Arcanes majeurs","general":"Espoir, confiance, inspiration, générosité et protection symbolique.","work":["Projet inspirant, vocation, créativité et visibilité progressive.","Naïveté, idéalisation ou manque de réalisme."],"money":["Amélioration progressive, aide et vision financière à long terme.","Générosité excessive, promesses irréalistes ou manque de prudence."],"health":["Apaisement, confiance et retour à des habitudes bénéfiques.","Fragilité, attente passive ou idéalisation d'une amélioration."],"love":["Tendresse, sincérité, confiance et relation naturelle.","Espoir déçu, naïveté ou don de soi déséquilibré."],"person":"Personne douce, inspirante, artiste ou bienveillante.","place":"Nature, jardin, bord de l'eau, lieu de création ou espace paisible."},{"name":"La Lune","family":"Arcanes majeurs","general":"Rêves, intuition, imagination, mémoire et monde émotionnel.","work":["Créativité, métiers artistiques, travail de nuit ou activité liée à l'imaginaire.","Confusion, rumeurs, incertitude ou manque de visibilité."],"money":["Ressources liées à la créativité ou activité fluctuante à clarifier.","Dépenses cachées, illusion, erreur d'appréciation ou flou financier."],"health":["Écoute émotionnelle, repos et attention aux rythmes.","Anxiété, sommeil perturbé ou perception amplifiée par les émotions."],"love":["Romantisme, sensibilité et lien intuitif.","Illusions, secrets, peurs ou malentendus."],"person":"Personne sensible, imaginative, artiste ou difficile à comprendre.","place":"Maison, lieu nocturne, bord de mer, espace intime ou lieu chargé de souvenirs."},{"name":"Le Soleil","family":"Arcanes majeurs","general":"Clarté, réussite, joie, vitalité, fraternité et rayonnement.","work":["Succès visible, collaboration, reconnaissance et projet abouti.","Excès de confiance, ego, exposition ou rivalité."],"money":["Prospérité, partage et amélioration claire de la situation.","Dépenses généreuses, train de vie trop élevé ou optimisme excessif."],"health":["Vitalité, chaleur humaine et énergie positive.","Excès, surchauffe ou oubli des limites personnelles."],"love":["Bonheur partagé, complicité, sincérité et engagement heureux.","Orgueil, rivalité, besoin d'attention ou désaccord exposé."],"person":"Personne chaleureuse, rayonnante, enfant, partenaire ou allié.","place":"Lieu lumineux, extérieur, école, espace familial ou entreprise ouverte."},{"name":"Le Jugement","family":"Arcanes majeurs","general":"Réveil, annonce, appel, décision et renaissance.","work":["Nouvelle importante, réponse attendue, recrutement ou reconnaissance.","Annonce déstabilisante, jugement hâtif ou difficulté à entendre un retour."],"money":["Règlement, réponse administrative ou déblocage attendu.","Rappel, régularisation ou décision financière à prendre."],"health":["Prise de conscience et envie de repartir sur de bonnes bases.","Inquiétude face à un résultat ou besoin d'un avis professionnel."],"love":["Réconciliation, déclaration, nouvelle étape ou retour d'une personne.","Passé qui ressurgit, jugement ou paroles définitives."],"person":"Personne qui annonce, évaluateur, recruteur ou membre de la famille.","place":"Administration, salle d'audience, lieu de réunion ou espace de retrouvailles."},{"name":"Le Monde","family":"Arcanes majeurs","general":"Accomplissement, réussite, intégration, ouverture et plénitude.","work":["Aboutissement, réussite collective, expansion et reconnaissance.","Dispersion, perfectionnisme ou difficulté à conclure."],"money":["Stabilité, réussite matérielle et vision globale des ressources.","Dépenses d'expansion, train de vie trop ambitieux ou dispersion."],"health":["Équilibre global, sentiment d'accomplissement et ouverture.","Vouloir tout contrôler, fatigue après un grand effort ou difficulté à s'arrêter."],"love":["Relation accomplie, harmonie, projet commun et ouverture.","Attentes irréalistes, dispersion ou sentiment d'étouffement."],"person":"Personne accomplie, internationale, fédératrice ou au centre d'un réseau.","place":"Voyage, étranger, grande entreprise, lieu public ou environnement international."},{"name":"As de Bâtons","family":"Arcanes mineurs · Bâtons","general":"Énergie, action, créativité, ambition et initiative. Cette carte évoque potentiel neuf.","work":["Lancer une initiative sans précipitation. Une occasion concrète apparaît ; poser les premières bases.","Précipitation, conflits d'ego ou projet mené sans préparation."],"money":["Nouvelle ressource ou idée à faire grandir. Une occasion concrète apparaît ; poser les premières bases.","Dépenses impulsives ou pari trop ambitieux."],"health":["Regain d'élan et nouvelle habitude bénéfique. Une occasion concrète apparaît ; poser les premières bases.","Surmenage, agitation ou difficulté à récupérer."],"love":["Début prometteur, ouverture et disponibilité. Une occasion concrète apparaît ; poser les premières bases.","Passion instable, impatience ou affrontement."],"person":"Entrepreneur, artisan, responsable, sportif ou personne entreprenante. Personne débutante ou porteuse d'une occasion.","place":"Atelier, chantier, entreprise, lieu de création ou espace d'activité. Lieu de départ, nouveau projet ou espace à aménager."},{"name":"Deux de Bâtons","family":"Arcanes mineurs · Bâtons","general":"Énergie, action, créativité, ambition et initiative. Cette carte évoque association et équilibre.","work":["Négocier un partenariat ou répartir les tâches. Coopération, choix à deux ou équilibre à trouver.","Précipitation, conflits d'ego ou projet mené sans préparation."],"money":["Deux options à comparer ; équilibre entre entrée et sortie. Coopération, choix à deux ou équilibre à trouver.","Dépenses impulsives ou pari trop ambitieux."],"health":["Trouver le juste rythme et écouter les signaux. Coopération, choix à deux ou équilibre à trouver.","Surmenage, agitation ou difficulté à récupérer."],"love":["Réciprocité, rapprochement et échange. Coopération, choix à deux ou équilibre à trouver.","Passion instable, impatience ou affrontement."],"person":"Entrepreneur, artisan, responsable, sportif ou personne entreprenante. Partenaire, collègue ou personne complémentaire.","place":"Atelier, chantier, entreprise, lieu de création ou espace d'activité. Lieu de rencontre, de négociation ou de collaboration."},{"name":"Trois de Bâtons","family":"Arcanes mineurs · Bâtons","general":"Énergie, action, créativité, ambition et initiative. Cette carte évoque développement et expression.","work":["Travail d'équipe, progression et reconnaissance naissante. Les premiers résultats deviennent visibles ; développer le projet.","Précipitation, conflits d'ego ou projet mené sans préparation."],"money":["Ressources qui se développent grâce à un effort régulier. Les premiers résultats deviennent visibles ; développer le projet.","Dépenses impulsives ou pari trop ambitieux."],"health":["Énergie constructive et amélioration progressive des habitudes. Les premiers résultats deviennent visibles ; développer le projet.","Surmenage, agitation ou difficulté à récupérer."],"love":["Échanges, complicité et relation qui se construit. Les premiers résultats deviennent visibles ; développer le projet.","Passion instable, impatience ou affrontement."],"person":"Entrepreneur, artisan, responsable, sportif ou personne entreprenante. Collaborateur, créatif ou personne qui apporte une aide.","place":"Atelier, chantier, entreprise, lieu de création ou espace d'activité. Équipe, atelier, réunion ou lieu de création."},{"name":"Quatre de Bâtons","family":"Arcanes mineurs · Bâtons","general":"Énergie, action, créativité, ambition et initiative. Cette carte évoque structure et stabilité.","work":["Cadre stable, méthode et responsabilités bien définies. Consolider, organiser et sécuriser les acquis.","Précipitation, conflits d'ego ou projet mené sans préparation."],"money":["Budget, épargne et sécurité matérielle à renforcer. Consolider, organiser et sécuriser les acquis.","Dépenses impulsives ou pari trop ambitieux."],"health":["Régularité et besoin d'une routine solide. Consolider, organiser et sécuriser les acquis.","Surmenage, agitation ou difficulté à récupérer."],"love":["Sécurité, fidélité et relation rassurante. Consolider, organiser et sécuriser les acquis.","Passion instable, impatience ou affrontement."],"person":"Entrepreneur, artisan, responsable, sportif ou personne entreprenante. Personne fiable, organisée ou attachée à la stabilité.","place":"Atelier, chantier, entreprise, lieu de création ou espace d'activité. Maison, bureau, banque ou lieu bien établi."},{"name":"Cinq de Bâtons","family":"Arcanes mineurs · Bâtons","general":"Énergie, action, créativité, ambition et initiative. Cette carte évoque tension et remise en question.","work":["Concurrence, désaccord ou difficulté à dépasser. Un obstacle oblige à revoir la méthode ou les priorités.","Précipitation, conflits d'ego ou projet mené sans préparation."],"money":["Dépense imprévue ou arbitrage nécessaire. Un obstacle oblige à revoir la méthode ou les priorités.","Dépenses impulsives ou pari trop ambitieux."],"health":["Fatigue passagère, stress ou déséquilibre à corriger. Un obstacle oblige à revoir la méthode ou les priorités.","Surmenage, agitation ou difficulté à récupérer."],"love":["Désaccord, frustration ou besoin d'explications. Un obstacle oblige à revoir la méthode ou les priorités.","Passion instable, impatience ou affrontement."],"person":"Entrepreneur, artisan, responsable, sportif ou personne entreprenante. Personne en conflit, concurrent ou interlocuteur exigeant.","place":"Atelier, chantier, entreprise, lieu de création ou espace d'activité. Lieu de conflit, environnement instable ou espace de transition."},{"name":"Six de Bâtons","family":"Arcanes mineurs · Bâtons","general":"Énergie, action, créativité, ambition et initiative. Cette carte évoque échange et amélioration.","work":["Aide, collaboration et progrès par le dialogue. Un échange utile permet de retrouver un meilleur équilibre.","Précipitation, conflits d'ego ou projet mené sans préparation."],"money":["Régularisation, soutien ou amélioration des flux. Un échange utile permet de retrouver un meilleur équilibre.","Dépenses impulsives ou pari trop ambitieux."],"health":["Récupération et recherche d'équilibre. Un échange utile permet de retrouver un meilleur équilibre.","Surmenage, agitation ou difficulté à récupérer."],"love":["Réconciliation, attention partagée et générosité. Un échange utile permet de retrouver un meilleur équilibre.","Passion instable, impatience ou affrontement."],"person":"Entrepreneur, artisan, responsable, sportif ou personne entreprenante. Personne serviable, médiateur ou allié.","place":"Atelier, chantier, entreprise, lieu de création ou espace d'activité. Lieu d'entraide, commerce ou espace collectif."},{"name":"Sept de Bâtons","family":"Arcanes mineurs · Bâtons","general":"Énergie, action, créativité, ambition et initiative. Cette carte évoque réflexion et stratégie.","work":["Persévérance, analyse des résultats et choix tactique. Prendre du recul, évaluer et ajuster sa stratégie.","Précipitation, conflits d'ego ou projet mené sans préparation."],"money":["Patience, placement à étudier et vision à long terme. Prendre du recul, évaluer et ajuster sa stratégie.","Dépenses impulsives ou pari trop ambitieux."],"health":["Écouter son corps et ajuster ses efforts. Prendre du recul, évaluer et ajuster sa stratégie.","Surmenage, agitation ou difficulté à récupérer."],"love":["Réflexion sur ses attentes et évolution du lien. Prendre du recul, évaluer et ajuster sa stratégie.","Passion instable, impatience ou affrontement."],"person":"Entrepreneur, artisan, responsable, sportif ou personne entreprenante. Personne prudente, stratège ou observatrice.","place":"Atelier, chantier, entreprise, lieu de création ou espace d'activité. Lieu de réflexion, bureau calme ou espace de planification."},{"name":"Huit de Bâtons","family":"Arcanes mineurs · Bâtons","general":"Énergie, action, créativité, ambition et initiative. Cette carte évoque mouvement et maîtrise.","work":["Compétence, méthode, apprentissage et efficacité. L'effort régulier produit des résultats ; perfectionner le geste.","Précipitation, conflits d'ego ou projet mené sans préparation."],"money":["Gestion méthodique, progression par petites étapes. L'effort régulier produit des résultats ; perfectionner le geste.","Dépenses impulsives ou pari trop ambitieux."],"health":["Routine, discipline et amélioration progressive. L'effort régulier produit des résultats ; perfectionner le geste.","Surmenage, agitation ou difficulté à récupérer."],"love":["Dialogue constructif et relation qui gagne en maturité. L'effort régulier produit des résultats ; perfectionner le geste.","Passion instable, impatience ou affrontement."],"person":"Entrepreneur, artisan, responsable, sportif ou personne entreprenante. Personne appliquée, spécialiste ou travailleuse.","place":"Atelier, chantier, entreprise, lieu de création ou espace d'activité. Atelier, salle de formation ou lieu de pratique."},{"name":"Neuf de Bâtons","family":"Arcanes mineurs · Bâtons","general":"Énergie, action, créativité, ambition et initiative. Cette carte évoque maturité et résultat.","work":["Expertise, autonomie et satisfaction du travail accompli. Une étape importante est presque achevée ; récolter l'expérience.","Précipitation, conflits d'ego ou projet mené sans préparation."],"money":["Confort, réserve ou résultat d'une gestion patiente. Une étape importante est presque achevée ; récolter l'expérience.","Dépenses impulsives ou pari trop ambitieux."],"health":["Bilan positif, mais préserver son énergie. Une étape importante est presque achevée ; récolter l'expérience.","Surmenage, agitation ou difficulté à récupérer."],"love":["Relation mûre, confiance ou besoin d'espace personnel. Une étape importante est presque achevée ; récolter l'expérience.","Passion instable, impatience ou affrontement."],"person":"Entrepreneur, artisan, responsable, sportif ou personne entreprenante. Personne expérimentée, autonome ou accomplie.","place":"Atelier, chantier, entreprise, lieu de création ou espace d'activité. Lieu personnel, espace de réussite ou environnement maîtrisé."},{"name":"Dix de Bâtons","family":"Arcanes mineurs · Bâtons","general":"Énergie, action, créativité, ambition et initiative. Cette carte évoque aboutissement et bilan.","work":["Fin de mission, résultat collectif ou nouvelle responsabilité. Un cycle arrive à son terme ; préparer la suite.","Précipitation, conflits d'ego ou projet mené sans préparation."],"money":["Bilan financier, récolte ou charge à répartir. Un cycle arrive à son terme ; préparer la suite.","Dépenses impulsives ou pari trop ambitieux."],"health":["Équilibre global à préserver après une période intense. Un cycle arrive à son terme ; préparer la suite.","Surmenage, agitation ou difficulté à récupérer."],"love":["Projet de vie, engagement ou bilan relationnel. Un cycle arrive à son terme ; préparer la suite.","Passion instable, impatience ou affrontement."],"person":"Entrepreneur, artisan, responsable, sportif ou personne entreprenante. Personne responsable, pilier familial ou chef d'équipe.","place":"Atelier, chantier, entreprise, lieu de création ou espace d'activité. Maison, entreprise établie ou lieu d'aboutissement."},{"name":"Valet de Bâtons","family":"Arcanes mineurs · Bâtons","general":"Énergie, action, créativité, ambition et initiative. Cette carte évoque message et apprentissage.","work":["Débutant, formation, candidature ou message professionnel. Nouvelle, proposition ou apprentissage à accueillir.","Précipitation, conflits d'ego ou projet mené sans préparation."],"money":["Information financière, petite rentrée ou occasion à vérifier. Nouvelle, proposition ou apprentissage à accueillir.","Dépenses impulsives ou pari trop ambitieux."],"health":["Être attentif aux besoins et apprendre de nouvelles habitudes. Nouvelle, proposition ou apprentissage à accueillir.","Surmenage, agitation ou difficulté à récupérer."],"love":["Message, flirt, curiosité et découverte. Nouvelle, proposition ou apprentissage à accueillir.","Passion instable, impatience ou affrontement."],"person":"Entrepreneur, artisan, responsable, sportif ou personne entreprenante. Jeune personne, apprenti, messager ou étudiant.","place":"Atelier, chantier, entreprise, lieu de création ou espace d'activité. École, messagerie, lieu de formation ou d'échange."},{"name":"Cavalier de Bâtons","family":"Arcanes mineurs · Bâtons","general":"Énergie, action, créativité, ambition et initiative. Cette carte évoque mouvement et progression.","work":["Mobilité, mission, entretien ou évolution professionnelle. Une démarche avance ; déplacement ou proposition en cours.","Précipitation, conflits d'ego ou projet mené sans préparation."],"money":["Transaction, paiement ou démarche financière en mouvement. Une démarche avance ; déplacement ou proposition en cours.","Dépenses impulsives ou pari trop ambitieux."],"health":["Dynamisme et besoin de canaliser son énergie. Une démarche avance ; déplacement ou proposition en cours.","Surmenage, agitation ou difficulté à récupérer."],"love":["Approche, invitation ou relation qui progresse. Une démarche avance ; déplacement ou proposition en cours.","Passion instable, impatience ou affrontement."],"person":"Entrepreneur, artisan, responsable, sportif ou personne entreprenante. Voyageur, commercial, personne mobile ou intermédiaire.","place":"Atelier, chantier, entreprise, lieu de création ou espace d'activité. Route, gare, lieu de rendez-vous ou déplacement."},{"name":"Reine de Bâtons","family":"Arcanes mineurs · Bâtons","general":"Énergie, action, créativité, ambition et initiative. Cette carte évoque réceptivité et maîtrise.","work":["Responsable attentive, expertise et sens de l'organisation. Intuition, compétence relationnelle et maîtrise du domaine.","Précipitation, conflits d'ego ou projet mené sans préparation."],"money":["Bonne gestion, prudence et capacité à faire fructifier. Intuition, compétence relationnelle et maîtrise du domaine.","Dépenses impulsives ou pari trop ambitieux."],"health":["Écoute de soi, équilibre et attention aux besoins. Intuition, compétence relationnelle et maîtrise du domaine.","Surmenage, agitation ou difficulté à récupérer."],"love":["Affection, maturité émotionnelle et disponibilité. Intuition, compétence relationnelle et maîtrise du domaine.","Passion instable, impatience ou affrontement."],"person":"Entrepreneur, artisan, responsable, sportif ou personne entreprenante. Femme influente ou personne maîtrisant bien son domaine.","place":"Atelier, chantier, entreprise, lieu de création ou espace d'activité. Bureau, maison, espace de soin ou lieu d'expertise."},{"name":"Roi de Bâtons","family":"Arcanes mineurs · Bâtons","general":"Énergie, action, créativité, ambition et initiative. Cette carte évoque autorité et accomplissement.","work":["Direction, expertise, décision et autorité reconnue. Maîtrise, décision et responsabilité assumée.","Précipitation, conflits d'ego ou projet mené sans préparation."],"money":["Gestion solide, stratégie et maîtrise des ressources. Maîtrise, décision et responsabilité assumée.","Dépenses impulsives ou pari trop ambitieux."],"health":["Discipline, stabilité et responsabilité envers soi-même. Maîtrise, décision et responsabilité assumée.","Surmenage, agitation ou difficulté à récupérer."],"love":["Engagement mature, protection et fiabilité. Maîtrise, décision et responsabilité assumée.","Passion instable, impatience ou affrontement."],"person":"Entrepreneur, artisan, responsable, sportif ou personne entreprenante. Homme d'autorité ou personne expérimentée et reconnue.","place":"Atelier, chantier, entreprise, lieu de création ou espace d'activité. Direction, entreprise, institution ou lieu de décision."},{"name":"As de Coupes","family":"Arcanes mineurs · Coupes","general":"Émotions, relations, intuition, partage et sensibilité. Cette carte évoque potentiel neuf.","work":["Lancer une initiative sans précipitation. Une occasion concrète apparaît ; poser les premières bases.","Ambiance émotionnelle, manque de recul ou confusion relationnelle."],"money":["Nouvelle ressource ou idée à faire grandir. Une occasion concrète apparaît ; poser les premières bases.","Dépenses affectives, générosité excessive ou manque de limites."],"health":["Regain d'élan et nouvelle habitude bénéfique. Une occasion concrète apparaît ; poser les premières bases.","Fatigue émotionnelle, sommeil perturbé ou tendance à intérioriser."],"love":["Début prometteur, ouverture et disponibilité. Une occasion concrète apparaît ; poser les premières bases.","Non-dits, idéalisation, dépendance ou déception."],"person":"Personne sensible, artiste, ami, partenaire ou personne aidante. Personne débutante ou porteuse d'une occasion.","place":"Maison, restaurant, lieu convivial, bord de l'eau ou espace artistique. Lieu de départ, nouveau projet ou espace à aménager."},{"name":"Deux de Coupes","family":"Arcanes mineurs · Coupes","general":"Émotions, relations, intuition, partage et sensibilité. Cette carte évoque association et équilibre.","work":["Négocier un partenariat ou répartir les tâches. Coopération, choix à deux ou équilibre à trouver.","Ambiance émotionnelle, manque de recul ou confusion relationnelle."],"money":["Deux options à comparer ; équilibre entre entrée et sortie. Coopération, choix à deux ou équilibre à trouver.","Dépenses affectives, générosité excessive ou manque de limites."],"health":["Trouver le juste rythme et écouter les signaux. Coopération, choix à deux ou équilibre à trouver.","Fatigue émotionnelle, sommeil perturbé ou tendance à intérioriser."],"love":["Réciprocité, rapprochement et échange. Coopération, choix à deux ou équilibre à trouver.","Non-dits, idéalisation, dépendance ou déception."],"person":"Personne sensible, artiste, ami, partenaire ou personne aidante. Partenaire, collègue ou personne complémentaire.","place":"Maison, restaurant, lieu convivial, bord de l'eau ou espace artistique. Lieu de rencontre, de négociation ou de collaboration."},{"name":"Trois de Coupes","family":"Arcanes mineurs · Coupes","general":"Émotions, relations, intuition, partage et sensibilité. Cette carte évoque développement et expression.","work":["Travail d'équipe, progression et reconnaissance naissante. Les premiers résultats deviennent visibles ; développer le projet.","Ambiance émotionnelle, manque de recul ou confusion relationnelle."],"money":["Ressources qui se développent grâce à un effort régulier. Les premiers résultats deviennent visibles ; développer le projet.","Dépenses affectives, générosité excessive ou manque de limites."],"health":["Énergie constructive et amélioration progressive des habitudes. Les premiers résultats deviennent visibles ; développer le projet.","Fatigue émotionnelle, sommeil perturbé ou tendance à intérioriser."],"love":["Échanges, complicité et relation qui se construit. Les premiers résultats deviennent visibles ; développer le projet.","Non-dits, idéalisation, dépendance ou déception."],"person":"Personne sensible, artiste, ami, partenaire ou personne aidante. Collaborateur, créatif ou personne qui apporte une aide.","place":"Maison, restaurant, lieu convivial, bord de l'eau ou espace artistique. Équipe, atelier, réunion ou lieu de création."},{"name":"Quatre de Coupes","family":"Arcanes mineurs · Coupes","general":"Émotions, relations, intuition, partage et sensibilité. Cette carte évoque structure et stabilité.","work":["Cadre stable, méthode et responsabilités bien définies. Consolider, organiser et sécuriser les acquis.","Ambiance émotionnelle, manque de recul ou confusion relationnelle."],"money":["Budget, épargne et sécurité matérielle à renforcer. Consolider, organiser et sécuriser les acquis.","Dépenses affectives, générosité excessive ou manque de limites."],"health":["Régularité et besoin d'une routine solide. Consolider, organiser et sécuriser les acquis.","Fatigue émotionnelle, sommeil perturbé ou tendance à intérioriser."],"love":["Sécurité, fidélité et relation rassurante. Consolider, organiser et sécuriser les acquis.","Non-dits, idéalisation, dépendance ou déception."],"person":"Personne sensible, artiste, ami, partenaire ou personne aidante. Personne fiable, organisée ou attachée à la stabilité.","place":"Maison, restaurant, lieu convivial, bord de l'eau ou espace artistique. Maison, bureau, banque ou lieu bien établi."},{"name":"Cinq de Coupes","family":"Arcanes mineurs · Coupes","general":"Émotions, relations, intuition, partage et sensibilité. Cette carte évoque tension et remise en question.","work":["Concurrence, désaccord ou difficulté à dépasser. Un obstacle oblige à revoir la méthode ou les priorités.","Ambiance émotionnelle, manque de recul ou confusion relationnelle."],"money":["Dépense imprévue ou arbitrage nécessaire. Un obstacle oblige à revoir la méthode ou les priorités.","Dépenses affectives, générosité excessive ou manque de limites."],"health":["Fatigue passagère, stress ou déséquilibre à corriger. Un obstacle oblige à revoir la méthode ou les priorités.","Fatigue émotionnelle, sommeil perturbé ou tendance à intérioriser."],"love":["Désaccord, frustration ou besoin d'explications. Un obstacle oblige à revoir la méthode ou les priorités.","Non-dits, idéalisation, dépendance ou déception."],"person":"Personne sensible, artiste, ami, partenaire ou personne aidante. Personne en conflit, concurrent ou interlocuteur exigeant.","place":"Maison, restaurant, lieu convivial, bord de l'eau ou espace artistique. Lieu de conflit, environnement instable ou espace de transition."},{"name":"Six de Coupes","family":"Arcanes mineurs · Coupes","general":"Émotions, relations, intuition, partage et sensibilité. Cette carte évoque échange et amélioration.","work":["Aide, collaboration et progrès par le dialogue. Un échange utile permet de retrouver un meilleur équilibre.","Ambiance émotionnelle, manque de recul ou confusion relationnelle."],"money":["Régularisation, soutien ou amélioration des flux. Un échange utile permet de retrouver un meilleur équilibre.","Dépenses affectives, générosité excessive ou manque de limites."],"health":["Récupération et recherche d'équilibre. Un échange utile permet de retrouver un meilleur équilibre.","Fatigue émotionnelle, sommeil perturbé ou tendance à intérioriser."],"love":["Réconciliation, attention partagée et générosité. Un échange utile permet de retrouver un meilleur équilibre.","Non-dits, idéalisation, dépendance ou déception."],"person":"Personne sensible, artiste, ami, partenaire ou personne aidante. Personne serviable, médiateur ou allié.","place":"Maison, restaurant, lieu convivial, bord de l'eau ou espace artistique. Lieu d'entraide, commerce ou espace collectif."},{"name":"Sept de Coupes","family":"Arcanes mineurs · Coupes","general":"Émotions, relations, intuition, partage et sensibilité. Cette carte évoque réflexion et stratégie.","work":["Persévérance, analyse des résultats et choix tactique. Prendre du recul, évaluer et ajuster sa stratégie.","Ambiance émotionnelle, manque de recul ou confusion relationnelle."],"money":["Patience, placement à étudier et vision à long terme. Prendre du recul, évaluer et ajuster sa stratégie.","Dépenses affectives, générosité excessive ou manque de limites."],"health":["Écouter son corps et ajuster ses efforts. Prendre du recul, évaluer et ajuster sa stratégie.","Fatigue émotionnelle, sommeil perturbé ou tendance à intérioriser."],"love":["Réflexion sur ses attentes et évolution du lien. Prendre du recul, évaluer et ajuster sa stratégie.","Non-dits, idéalisation, dépendance ou déception."],"person":"Personne sensible, artiste, ami, partenaire ou personne aidante. Personne prudente, stratège ou observatrice.","place":"Maison, restaurant, lieu convivial, bord de l'eau ou espace artistique. Lieu de réflexion, bureau calme ou espace de planification."},{"name":"Huit de Coupes","family":"Arcanes mineurs · Coupes","general":"Émotions, relations, intuition, partage et sensibilité. Cette carte évoque mouvement et maîtrise.","work":["Compétence, méthode, apprentissage et efficacité. L'effort régulier produit des résultats ; perfectionner le geste.","Ambiance émotionnelle, manque de recul ou confusion relationnelle."],"money":["Gestion méthodique, progression par petites étapes. L'effort régulier produit des résultats ; perfectionner le geste.","Dépenses affectives, générosité excessive ou manque de limites."],"health":["Routine, discipline et amélioration progressive. L'effort régulier produit des résultats ; perfectionner le geste.","Fatigue émotionnelle, sommeil perturbé ou tendance à intérioriser."],"love":["Dialogue constructif et relation qui gagne en maturité. L'effort régulier produit des résultats ; perfectionner le geste.","Non-dits, idéalisation, dépendance ou déception."],"person":"Personne sensible, artiste, ami, partenaire ou personne aidante. Personne appliquée, spécialiste ou travailleuse.","place":"Maison, restaurant, lieu convivial, bord de l'eau ou espace artistique. Atelier, salle de formation ou lieu de pratique."},{"name":"Neuf de Coupes","family":"Arcanes mineurs · Coupes","general":"Émotions, relations, intuition, partage et sensibilité. Cette carte évoque maturité et résultat.","work":["Expertise, autonomie et satisfaction du travail accompli. Une étape importante est presque achevée ; récolter l'expérience.","Ambiance émotionnelle, manque de recul ou confusion relationnelle."],"money":["Confort, réserve ou résultat d'une gestion patiente. Une étape importante est presque achevée ; récolter l'expérience.","Dépenses affectives, générosité excessive ou manque de limites."],"health":["Bilan positif, mais préserver son énergie. Une étape importante est presque achevée ; récolter l'expérience.","Fatigue émotionnelle, sommeil perturbé ou tendance à intérioriser."],"love":["Relation mûre, confiance ou besoin d'espace personnel. Une étape importante est presque achevée ; récolter l'expérience.","Non-dits, idéalisation, dépendance ou déception."],"person":"Personne sensible, artiste, ami, partenaire ou personne aidante. Personne expérimentée, autonome ou accomplie.","place":"Maison, restaurant, lieu convivial, bord de l'eau ou espace artistique. Lieu personnel, espace de réussite ou environnement maîtrisé."},{"name":"Dix de Coupes","family":"Arcanes mineurs · Coupes","general":"Émotions, relations, intuition, partage et sensibilité. Cette carte évoque aboutissement et bilan.","work":["Fin de mission, résultat collectif ou nouvelle responsabilité. Un cycle arrive à son terme ; préparer la suite.","Ambiance émotionnelle, manque de recul ou confusion relationnelle."],"money":["Bilan financier, récolte ou charge à répartir. Un cycle arrive à son terme ; préparer la suite.","Dépenses affectives, générosité excessive ou manque de limites."],"health":["Équilibre global à préserver après une période intense. Un cycle arrive à son terme ; préparer la suite.","Fatigue émotionnelle, sommeil perturbé ou tendance à intérioriser."],"love":["Projet de vie, engagement ou bilan relationnel. Un cycle arrive à son terme ; préparer la suite.","Non-dits, idéalisation, dépendance ou déception."],"person":"Personne sensible, artiste, ami, partenaire ou personne aidante. Personne responsable, pilier familial ou chef d'équipe.","place":"Maison, restaurant, lieu convivial, bord de l'eau ou espace artistique. Maison, entreprise établie ou lieu d'aboutissement."},{"name":"Valet de Coupes","family":"Arcanes mineurs · Coupes","general":"Émotions, relations, intuition, partage et sensibilité. Cette carte évoque message et apprentissage.","work":["Débutant, formation, candidature ou message professionnel. Nouvelle, proposition ou apprentissage à accueillir.","Ambiance émotionnelle, manque de recul ou confusion relationnelle."],"money":["Information financière, petite rentrée ou occasion à vérifier. Nouvelle, proposition ou apprentissage à accueillir.","Dépenses affectives, générosité excessive ou manque de limites."],"health":["Être attentif aux besoins et apprendre de nouvelles habitudes. Nouvelle, proposition ou apprentissage à accueillir.","Fatigue émotionnelle, sommeil perturbé ou tendance à intérioriser."],"love":["Message, flirt, curiosité et découverte. Nouvelle, proposition ou apprentissage à accueillir.","Non-dits, idéalisation, dépendance ou déception."],"person":"Personne sensible, artiste, ami, partenaire ou personne aidante. Jeune personne, apprenti, messager ou étudiant.","place":"Maison, restaurant, lieu convivial, bord de l'eau ou espace artistique. École, messagerie, lieu de formation ou d'échange."},{"name":"Cavalier de Coupes","family":"Arcanes mineurs · Coupes","general":"Émotions, relations, intuition, partage et sensibilité. Cette carte évoque mouvement et progression.","work":["Mobilité, mission, entretien ou évolution professionnelle. Une démarche avance ; déplacement ou proposition en cours.","Ambiance émotionnelle, manque de recul ou confusion relationnelle."],"money":["Transaction, paiement ou démarche financière en mouvement. Une démarche avance ; déplacement ou proposition en cours.","Dépenses affectives, générosité excessive ou manque de limites."],"health":["Dynamisme et besoin de canaliser son énergie. Une démarche avance ; déplacement ou proposition en cours.","Fatigue émotionnelle, sommeil perturbé ou tendance à intérioriser."],"love":["Approche, invitation ou relation qui progresse. Une démarche avance ; déplacement ou proposition en cours.","Non-dits, idéalisation, dépendance ou déception."],"person":"Personne sensible, artiste, ami, partenaire ou personne aidante. Voyageur, commercial, personne mobile ou intermédiaire.","place":"Maison, restaurant, lieu convivial, bord de l'eau ou espace artistique. Route, gare, lieu de rendez-vous ou déplacement."},{"name":"Reine de Coupes","family":"Arcanes mineurs · Coupes","general":"Émotions, relations, intuition, partage et sensibilité. Cette carte évoque réceptivité et maîtrise.","work":["Responsable attentive, expertise et sens de l'organisation. Intuition, compétence relationnelle et maîtrise du domaine.","Ambiance émotionnelle, manque de recul ou confusion relationnelle."],"money":["Bonne gestion, prudence et capacité à faire fructifier. Intuition, compétence relationnelle et maîtrise du domaine.","Dépenses affectives, générosité excessive ou manque de limites."],"health":["Écoute de soi, équilibre et attention aux besoins. Intuition, compétence relationnelle et maîtrise du domaine.","Fatigue émotionnelle, sommeil perturbé ou tendance à intérioriser."],"love":["Affection, maturité émotionnelle et disponibilité. Intuition, compétence relationnelle et maîtrise du domaine.","Non-dits, idéalisation, dépendance ou déception."],"person":"Personne sensible, artiste, ami, partenaire ou personne aidante. Femme influente ou personne maîtrisant bien son domaine.","place":"Maison, restaurant, lieu convivial, bord de l'eau ou espace artistique. Bureau, maison, espace de soin ou lieu d'expertise."},{"name":"Roi de Coupes","family":"Arcanes mineurs · Coupes","general":"Émotions, relations, intuition, partage et sensibilité. Cette carte évoque autorité et accomplissement.","work":["Direction, expertise, décision et autorité reconnue. Maîtrise, décision et responsabilité assumée.","Ambiance émotionnelle, manque de recul ou confusion relationnelle."],"money":["Gestion solide, stratégie et maîtrise des ressources. Maîtrise, décision et responsabilité assumée.","Dépenses affectives, générosité excessive ou manque de limites."],"health":["Discipline, stabilité et responsabilité envers soi-même. Maîtrise, décision et responsabilité assumée.","Fatigue émotionnelle, sommeil perturbé ou tendance à intérioriser."],"love":["Engagement mature, protection et fiabilité. Maîtrise, décision et responsabilité assumée.","Non-dits, idéalisation, dépendance ou déception."],"person":"Personne sensible, artiste, ami, partenaire ou personne aidante. Homme d'autorité ou personne expérimentée et reconnue.","place":"Maison, restaurant, lieu convivial, bord de l'eau ou espace artistique. Direction, entreprise, institution ou lieu de décision."},{"name":"As de Épées","family":"Arcanes mineurs · Épées","general":"Pensée, parole, décision, vérité et confrontation. Cette carte évoque potentiel neuf.","work":["Lancer une initiative sans précipitation. Une occasion concrète apparaît ; poser les premières bases.","Tensions, rivalité, décision brutale ou communication blessante."],"money":["Nouvelle ressource ou idée à faire grandir. Une occasion concrète apparaît ; poser les premières bases.","Mauvais calcul, litige ou engagement mal compris."],"health":["Regain d'élan et nouvelle habitude bénéfique. Une occasion concrète apparaît ; poser les premières bases.","Stress, rumination ou tension à ne pas banaliser."],"love":["Début prometteur, ouverture et disponibilité. Une occasion concrète apparaît ; poser les premières bases.","Paroles dures, distance, méfiance ou conflit."],"person":"Personne intellectuelle, juriste, analyste, communicant ou personne directe. Personne débutante ou porteuse d'une occasion.","place":"Bureau, tribunal, école, administration ou lieu de discussion. Lieu de départ, nouveau projet ou espace à aménager."},{"name":"Deux de Épées","family":"Arcanes mineurs · Épées","general":"Pensée, parole, décision, vérité et confrontation. Cette carte évoque association et équilibre.","work":["Négocier un partenariat ou répartir les tâches. Coopération, choix à deux ou équilibre à trouver.","Tensions, rivalité, décision brutale ou communication blessante."],"money":["Deux options à comparer ; équilibre entre entrée et sortie. Coopération, choix à deux ou équilibre à trouver.","Mauvais calcul, litige ou engagement mal compris."],"health":["Trouver le juste rythme et écouter les signaux. Coopération, choix à deux ou équilibre à trouver.","Stress, rumination ou tension à ne pas banaliser."],"love":["Réciprocité, rapprochement et échange. Coopération, choix à deux ou équilibre à trouver.","Paroles dures, distance, méfiance ou conflit."],"person":"Personne intellectuelle, juriste, analyste, communicant ou personne directe. Partenaire, collègue ou personne complémentaire.","place":"Bureau, tribunal, école, administration ou lieu de discussion. Lieu de rencontre, de négociation ou de collaboration."},{"name":"Trois de Épées","family":"Arcanes mineurs · Épées","general":"Pensée, parole, décision, vérité et confrontation. Cette carte évoque développement et expression.","work":["Travail d'équipe, progression et reconnaissance naissante. Les premiers résultats deviennent visibles ; développer le projet.","Tensions, rivalité, décision brutale ou communication blessante."],"money":["Ressources qui se développent grâce à un effort régulier. Les premiers résultats deviennent visibles ; développer le projet.","Mauvais calcul, litige ou engagement mal compris."],"health":["Énergie constructive et amélioration progressive des habitudes. Les premiers résultats deviennent visibles ; développer le projet.","Stress, rumination ou tension à ne pas banaliser."],"love":["Échanges, complicité et relation qui se construit. Les premiers résultats deviennent visibles ; développer le projet.","Paroles dures, distance, méfiance ou conflit."],"person":"Personne intellectuelle, juriste, analyste, communicant ou personne directe. Collaborateur, créatif ou personne qui apporte une aide.","place":"Bureau, tribunal, école, administration ou lieu de discussion. Équipe, atelier, réunion ou lieu de création."},{"name":"Quatre de Épées","family":"Arcanes mineurs · Épées","general":"Pensée, parole, décision, vérité et confrontation. Cette carte évoque structure et stabilité.","work":["Cadre stable, méthode et responsabilités bien définies. Consolider, organiser et sécuriser les acquis.","Tensions, rivalité, décision brutale ou communication blessante."],"money":["Budget, épargne et sécurité matérielle à renforcer. Consolider, organiser et sécuriser les acquis.","Mauvais calcul, litige ou engagement mal compris."],"health":["Régularité et besoin d'une routine solide. Consolider, organiser et sécuriser les acquis.","Stress, rumination ou tension à ne pas banaliser."],"love":["Sécurité, fidélité et relation rassurante. Consolider, organiser et sécuriser les acquis.","Paroles dures, distance, méfiance ou conflit."],"person":"Personne intellectuelle, juriste, analyste, communicant ou personne directe. Personne fiable, organisée ou attachée à la stabilité.","place":"Bureau, tribunal, école, administration ou lieu de discussion. Maison, bureau, banque ou lieu bien établi."},{"name":"Cinq de Épées","family":"Arcanes mineurs · Épées","general":"Pensée, parole, décision, vérité et confrontation. Cette carte évoque tension et remise en question.","work":["Concurrence, désaccord ou difficulté à dépasser. Un obstacle oblige à revoir la méthode ou les priorités.","Tensions, rivalité, décision brutale ou communication blessante."],"money":["Dépense imprévue ou arbitrage nécessaire. Un obstacle oblige à revoir la méthode ou les priorités.","Mauvais calcul, litige ou engagement mal compris."],"health":["Fatigue passagère, stress ou déséquilibre à corriger. Un obstacle oblige à revoir la méthode ou les priorités.","Stress, rumination ou tension à ne pas banaliser."],"love":["Désaccord, frustration ou besoin d'explications. Un obstacle oblige à revoir la méthode ou les priorités.","Paroles dures, distance, méfiance ou conflit."],"person":"Personne intellectuelle, juriste, analyste, communicant ou personne directe. Personne en conflit, concurrent ou interlocuteur exigeant.","place":"Bureau, tribunal, école, administration ou lieu de discussion. Lieu de conflit, environnement instable ou espace de transition."},{"name":"Six de Épées","family":"Arcanes mineurs · Épées","general":"Pensée, parole, décision, vérité et confrontation. Cette carte évoque échange et amélioration.","work":["Aide, collaboration et progrès par le dialogue. Un échange utile permet de retrouver un meilleur équilibre.","Tensions, rivalité, décision brutale ou communication blessante."],"money":["Régularisation, soutien ou amélioration des flux. Un échange utile permet de retrouver un meilleur équilibre.","Mauvais calcul, litige ou engagement mal compris."],"health":["Récupération et recherche d'équilibre. Un échange utile permet de retrouver un meilleur équilibre.","Stress, rumination ou tension à ne pas banaliser."],"love":["Réconciliation, attention partagée et générosité. Un échange utile permet de retrouver un meilleur équilibre.","Paroles dures, distance, méfiance ou conflit."],"person":"Personne intellectuelle, juriste, analyste, communicant ou personne directe. Personne serviable, médiateur ou allié.","place":"Bureau, tribunal, école, administration ou lieu de discussion. Lieu d'entraide, commerce ou espace collectif."},{"name":"Sept de Épées","family":"Arcanes mineurs · Épées","general":"Pensée, parole, décision, vérité et confrontation. Cette carte évoque réflexion et stratégie.","work":["Persévérance, analyse des résultats et choix tactique. Prendre du recul, évaluer et ajuster sa stratégie.","Tensions, rivalité, décision brutale ou communication blessante."],"money":["Patience, placement à étudier et vision à long terme. Prendre du recul, évaluer et ajuster sa stratégie.","Mauvais calcul, litige ou engagement mal compris."],"health":["Écouter son corps et ajuster ses efforts. Prendre du recul, évaluer et ajuster sa stratégie.","Stress, rumination ou tension à ne pas banaliser."],"love":["Réflexion sur ses attentes et évolution du lien. Prendre du recul, évaluer et ajuster sa stratégie.","Paroles dures, distance, méfiance ou conflit."],"person":"Personne intellectuelle, juriste, analyste, communicant ou personne directe. Personne prudente, stratège ou observatrice.","place":"Bureau, tribunal, école, administration ou lieu de discussion. Lieu de réflexion, bureau calme ou espace de planification."},{"name":"Huit de Épées","family":"Arcanes mineurs · Épées","general":"Pensée, parole, décision, vérité et confrontation. Cette carte évoque mouvement et maîtrise.","work":["Compétence, méthode, apprentissage et efficacité. L'effort régulier produit des résultats ; perfectionner le geste.","Tensions, rivalité, décision brutale ou communication blessante."],"money":["Gestion méthodique, progression par petites étapes. L'effort régulier produit des résultats ; perfectionner le geste.","Mauvais calcul, litige ou engagement mal compris."],"health":["Routine, discipline et amélioration progressive. L'effort régulier produit des résultats ; perfectionner le geste.","Stress, rumination ou tension à ne pas banaliser."],"love":["Dialogue constructif et relation qui gagne en maturité. L'effort régulier produit des résultats ; perfectionner le geste.","Paroles dures, distance, méfiance ou conflit."],"person":"Personne intellectuelle, juriste, analyste, communicant ou personne directe. Personne appliquée, spécialiste ou travailleuse.","place":"Bureau, tribunal, école, administration ou lieu de discussion. Atelier, salle de formation ou lieu de pratique."},{"name":"Neuf de Épées","family":"Arcanes mineurs · Épées","general":"Pensée, parole, décision, vérité et confrontation. Cette carte évoque maturité et résultat.","work":["Expertise, autonomie et satisfaction du travail accompli. Une étape importante est presque achevée ; récolter l'expérience.","Tensions, rivalité, décision brutale ou communication blessante."],"money":["Confort, réserve ou résultat d'une gestion patiente. Une étape importante est presque achevée ; récolter l'expérience.","Mauvais calcul, litige ou engagement mal compris."],"health":["Bilan positif, mais préserver son énergie. Une étape importante est presque achevée ; récolter l'expérience.","Stress, rumination ou tension à ne pas banaliser."],"love":["Relation mûre, confiance ou besoin d'espace personnel. Une étape importante est presque achevée ; récolter l'expérience.","Paroles dures, distance, méfiance ou conflit."],"person":"Personne intellectuelle, juriste, analyste, communicant ou personne directe. Personne expérimentée, autonome ou accomplie.","place":"Bureau, tribunal, école, administration ou lieu de discussion. Lieu personnel, espace de réussite ou environnement maîtrisé."},{"name":"Dix de Épées","family":"Arcanes mineurs · Épées","general":"Pensée, parole, décision, vérité et confrontation. Cette carte évoque aboutissement et bilan.","work":["Fin de mission, résultat collectif ou nouvelle responsabilité. Un cycle arrive à son terme ; préparer la suite.","Tensions, rivalité, décision brutale ou communication blessante."],"money":["Bilan financier, récolte ou charge à répartir. Un cycle arrive à son terme ; préparer la suite.","Mauvais calcul, litige ou engagement mal compris."],"health":["Équilibre global à préserver après une période intense. Un cycle arrive à son terme ; préparer la suite.","Stress, rumination ou tension à ne pas banaliser."],"love":["Projet de vie, engagement ou bilan relationnel. Un cycle arrive à son terme ; préparer la suite.","Paroles dures, distance, méfiance ou conflit."],"person":"Personne intellectuelle, juriste, analyste, communicant ou personne directe. Personne responsable, pilier familial ou chef d'équipe.","place":"Bureau, tribunal, école, administration ou lieu de discussion. Maison, entreprise établie ou lieu d'aboutissement."},{"name":"Valet de Épées","family":"Arcanes mineurs · Épées","general":"Pensée, parole, décision, vérité et confrontation. Cette carte évoque message et apprentissage.","work":["Débutant, formation, candidature ou message professionnel. Nouvelle, proposition ou apprentissage à accueillir.","Tensions, rivalité, décision brutale ou communication blessante."],"money":["Information financière, petite rentrée ou occasion à vérifier. Nouvelle, proposition ou apprentissage à accueillir.","Mauvais calcul, litige ou engagement mal compris."],"health":["Être attentif aux besoins et apprendre de nouvelles habitudes. Nouvelle, proposition ou apprentissage à accueillir.","Stress, rumination ou tension à ne pas banaliser."],"love":["Message, flirt, curiosité et découverte. Nouvelle, proposition ou apprentissage à accueillir.","Paroles dures, distance, méfiance ou conflit."],"person":"Personne intellectuelle, juriste, analyste, communicant ou personne directe. Jeune personne, apprenti, messager ou étudiant.","place":"Bureau, tribunal, école, administration ou lieu de discussion. École, messagerie, lieu de formation ou d'échange."},{"name":"Cavalier de Épées","family":"Arcanes mineurs · Épées","general":"Pensée, parole, décision, vérité et confrontation. Cette carte évoque mouvement et progression.","work":["Mobilité, mission, entretien ou évolution professionnelle. Une démarche avance ; déplacement ou proposition en cours.","Tensions, rivalité, décision brutale ou communication blessante."],"money":["Transaction, paiement ou démarche financière en mouvement. Une démarche avance ; déplacement ou proposition en cours.","Mauvais calcul, litige ou engagement mal compris."],"health":["Dynamisme et besoin de canaliser son énergie. Une démarche avance ; déplacement ou proposition en cours.","Stress, rumination ou tension à ne pas banaliser."],"love":["Approche, invitation ou relation qui progresse. Une démarche avance ; déplacement ou proposition en cours.","Paroles dures, distance, méfiance ou conflit."],"person":"Personne intellectuelle, juriste, analyste, communicant ou personne directe. Voyageur, commercial, personne mobile ou intermédiaire.","place":"Bureau, tribunal, école, administration ou lieu de discussion. Route, gare, lieu de rendez-vous ou déplacement."},{"name":"Reine de Épées","family":"Arcanes mineurs · Épées","general":"Pensée, parole, décision, vérité et confrontation. Cette carte évoque réceptivité et maîtrise.","work":["Responsable attentive, expertise et sens de l'organisation. Intuition, compétence relationnelle et maîtrise du domaine.","Tensions, rivalité, décision brutale ou communication blessante."],"money":["Bonne gestion, prudence et capacité à faire fructifier. Intuition, compétence relationnelle et maîtrise du domaine.","Mauvais calcul, litige ou engagement mal compris."],"health":["Écoute de soi, équilibre et attention aux besoins. Intuition, compétence relationnelle et maîtrise du domaine.","Stress, rumination ou tension à ne pas banaliser."],"love":["Affection, maturité émotionnelle et disponibilité. Intuition, compétence relationnelle et maîtrise du domaine.","Paroles dures, distance, méfiance ou conflit."],"person":"Personne intellectuelle, juriste, analyste, communicant ou personne directe. Femme influente ou personne maîtrisant bien son domaine.","place":"Bureau, tribunal, école, administration ou lieu de discussion. Bureau, maison, espace de soin ou lieu d'expertise."},{"name":"Roi de Épées","family":"Arcanes mineurs · Épées","general":"Pensée, parole, décision, vérité et confrontation. Cette carte évoque autorité et accomplissement.","work":["Direction, expertise, décision et autorité reconnue. Maîtrise, décision et responsabilité assumée.","Tensions, rivalité, décision brutale ou communication blessante."],"money":["Gestion solide, stratégie et maîtrise des ressources. Maîtrise, décision et responsabilité assumée.","Mauvais calcul, litige ou engagement mal compris."],"health":["Discipline, stabilité et responsabilité envers soi-même. Maîtrise, décision et responsabilité assumée.","Stress, rumination ou tension à ne pas banaliser."],"love":["Engagement mature, protection et fiabilité. Maîtrise, décision et responsabilité assumée.","Paroles dures, distance, méfiance ou conflit."],"person":"Personne intellectuelle, juriste, analyste, communicant ou personne directe. Homme d'autorité ou personne expérimentée et reconnue.","place":"Bureau, tribunal, école, administration ou lieu de discussion. Direction, entreprise, institution ou lieu de décision."},{"name":"As de Deniers","family":"Arcanes mineurs · Deniers","general":"Matière, sécurité, ressources, travail concret et patience. Cette carte évoque potentiel neuf.","work":["Lancer une initiative sans précipitation. Une occasion concrète apparaît ; poser les premières bases.","Routine bloquante, lenteur ou opportunité négligée."],"money":["Nouvelle ressource ou idée à faire grandir. Une occasion concrète apparaît ; poser les premières bases.","Dépenses mal maîtrisées, immobilisme ou peur de prendre une décision."],"health":["Regain d'élan et nouvelle habitude bénéfique. Une occasion concrète apparaît ; poser les premières bases.","Négligence des besoins physiques ou excès de routine."],"love":["Début prometteur, ouverture et disponibilité. Une occasion concrète apparaît ; poser les premières bases.","Possessivité, relation intéressée ou manque de spontanéité."],"person":"Commerçant, gestionnaire, artisan, financier ou personne pragmatique. Personne débutante ou porteuse d'une occasion.","place":"Banque, commerce, maison, ferme, atelier ou lieu matériel. Lieu de départ, nouveau projet ou espace à aménager."},{"name":"Deux de Deniers","family":"Arcanes mineurs · Deniers","general":"Matière, sécurité, ressources, travail concret et patience. Cette carte évoque association et équilibre.","work":["Négocier un partenariat ou répartir les tâches. Coopération, choix à deux ou équilibre à trouver.","Routine bloquante, lenteur ou opportunité négligée."],"money":["Deux options à comparer ; équilibre entre entrée et sortie. Coopération, choix à deux ou équilibre à trouver.","Dépenses mal maîtrisées, immobilisme ou peur de prendre une décision."],"health":["Trouver le juste rythme et écouter les signaux. Coopération, choix à deux ou équilibre à trouver.","Négligence des besoins physiques ou excès de routine."],"love":["Réciprocité, rapprochement et échange. Coopération, choix à deux ou équilibre à trouver.","Possessivité, relation intéressée ou manque de spontanéité."],"person":"Commerçant, gestionnaire, artisan, financier ou personne pragmatique. Partenaire, collègue ou personne complémentaire.","place":"Banque, commerce, maison, ferme, atelier ou lieu matériel. Lieu de rencontre, de négociation ou de collaboration."},{"name":"Trois de Deniers","family":"Arcanes mineurs · Deniers","general":"Matière, sécurité, ressources, travail concret et patience. Cette carte évoque développement et expression.","work":["Travail d'équipe, progression et reconnaissance naissante. Les premiers résultats deviennent visibles ; développer le projet.","Routine bloquante, lenteur ou opportunité négligée."],"money":["Ressources qui se développent grâce à un effort régulier. Les premiers résultats deviennent visibles ; développer le projet.","Dépenses mal maîtrisées, immobilisme ou peur de prendre une décision."],"health":["Énergie constructive et amélioration progressive des habitudes. Les premiers résultats deviennent visibles ; développer le projet.","Négligence des besoins physiques ou excès de routine."],"love":["Échanges, complicité et relation qui se construit. Les premiers résultats deviennent visibles ; développer le projet.","Possessivité, relation intéressée ou manque de spontanéité."],"person":"Commerçant, gestionnaire, artisan, financier ou personne pragmatique. Collaborateur, créatif ou personne qui apporte une aide.","place":"Banque, commerce, maison, ferme, atelier ou lieu matériel. Équipe, atelier, réunion ou lieu de création."},{"name":"Quatre de Deniers","family":"Arcanes mineurs · Deniers","general":"Matière, sécurité, ressources, travail concret et patience. Cette carte évoque structure et stabilité.","work":["Cadre stable, méthode et responsabilités bien définies. Consolider, organiser et sécuriser les acquis.","Routine bloquante, lenteur ou opportunité négligée."],"money":["Budget, épargne et sécurité matérielle à renforcer. Consolider, organiser et sécuriser les acquis.","Dépenses mal maîtrisées, immobilisme ou peur de prendre une décision."],"health":["Régularité et besoin d'une routine solide. Consolider, organiser et sécuriser les acquis.","Négligence des besoins physiques ou excès de routine."],"love":["Sécurité, fidélité et relation rassurante. Consolider, organiser et sécuriser les acquis.","Possessivité, relation intéressée ou manque de spontanéité."],"person":"Commerçant, gestionnaire, artisan, financier ou personne pragmatique. Personne fiable, organisée ou attachée à la stabilité.","place":"Banque, commerce, maison, ferme, atelier ou lieu matériel. Maison, bureau, banque ou lieu bien établi."},{"name":"Cinq de Deniers","family":"Arcanes mineurs · Deniers","general":"Matière, sécurité, ressources, travail concret et patience. Cette carte évoque tension et remise en question.","work":["Concurrence, désaccord ou difficulté à dépasser. Un obstacle oblige à revoir la méthode ou les priorités.","Routine bloquante, lenteur ou opportunité négligée."],"money":["Dépense imprévue ou arbitrage nécessaire. Un obstacle oblige à revoir la méthode ou les priorités.","Dépenses mal maîtrisées, immobilisme ou peur de prendre une décision."],"health":["Fatigue passagère, stress ou déséquilibre à corriger. Un obstacle oblige à revoir la méthode ou les priorités.","Négligence des besoins physiques ou excès de routine."],"love":["Désaccord, frustration ou besoin d'explications. Un obstacle oblige à revoir la méthode ou les priorités.","Possessivité, relation intéressée ou manque de spontanéité."],"person":"Commerçant, gestionnaire, artisan, financier ou personne pragmatique. Personne en conflit, concurrent ou interlocuteur exigeant.","place":"Banque, commerce, maison, ferme, atelier ou lieu matériel. Lieu de conflit, environnement instable ou espace de transition."},{"name":"Six de Deniers","family":"Arcanes mineurs · Deniers","general":"Matière, sécurité, ressources, travail concret et patience. Cette carte évoque échange et amélioration.","work":["Aide, collaboration et progrès par le dialogue. Un échange utile permet de retrouver un meilleur équilibre.","Routine bloquante, lenteur ou opportunité négligée."],"money":["Régularisation, soutien ou amélioration des flux. Un échange utile permet de retrouver un meilleur équilibre.","Dépenses mal maîtrisées, immobilisme ou peur de prendre une décision."],"health":["Récupération et recherche d'équilibre. Un échange utile permet de retrouver un meilleur équilibre.","Négligence des besoins physiques ou excès de routine."],"love":["Réconciliation, attention partagée et générosité. Un échange utile permet de retrouver un meilleur équilibre.","Possessivité, relation intéressée ou manque de spontanéité."],"person":"Commerçant, gestionnaire, artisan, financier ou personne pragmatique. Personne serviable, médiateur ou allié.","place":"Banque, commerce, maison, ferme, atelier ou lieu matériel. Lieu d'entraide, commerce ou espace collectif."},{"name":"Sept de Deniers","family":"Arcanes mineurs · Deniers","general":"Matière, sécurité, ressources, travail concret et patience. Cette carte évoque réflexion et stratégie.","work":["Persévérance, analyse des résultats et choix tactique. Prendre du recul, évaluer et ajuster sa stratégie.","Routine bloquante, lenteur ou opportunité négligée."],"money":["Patience, placement à étudier et vision à long terme. Prendre du recul, évaluer et ajuster sa stratégie.","Dépenses mal maîtrisées, immobilisme ou peur de prendre une décision."],"health":["Écouter son corps et ajuster ses efforts. Prendre du recul, évaluer et ajuster sa stratégie.","Négligence des besoins physiques ou excès de routine."],"love":["Réflexion sur ses attentes et évolution du lien. Prendre du recul, évaluer et ajuster sa stratégie.","Possessivité, relation intéressée ou manque de spontanéité."],"person":"Commerçant, gestionnaire, artisan, financier ou personne pragmatique. Personne prudente, stratège ou observatrice.","place":"Banque, commerce, maison, ferme, atelier ou lieu matériel. Lieu de réflexion, bureau calme ou espace de planification."},{"name":"Huit de Deniers","family":"Arcanes mineurs · Deniers","general":"Matière, sécurité, ressources, travail concret et patience. Cette carte évoque mouvement et maîtrise.","work":["Compétence, méthode, apprentissage et efficacité. L'effort régulier produit des résultats ; perfectionner le geste.","Routine bloquante, lenteur ou opportunité négligée."],"money":["Gestion méthodique, progression par petites étapes. L'effort régulier produit des résultats ; perfectionner le geste.","Dépenses mal maîtrisées, immobilisme ou peur de prendre une décision."],"health":["Routine, discipline et amélioration progressive. L'effort régulier produit des résultats ; perfectionner le geste.","Négligence des besoins physiques ou excès de routine."],"love":["Dialogue constructif et relation qui gagne en maturité. L'effort régulier produit des résultats ; perfectionner le geste.","Possessivité, relation intéressée ou manque de spontanéité."],"person":"Commerçant, gestionnaire, artisan, financier ou personne pragmatique. Personne appliquée, spécialiste ou travailleuse.","place":"Banque, commerce, maison, ferme, atelier ou lieu matériel. Atelier, salle de formation ou lieu de pratique."},{"name":"Neuf de Deniers","family":"Arcanes mineurs · Deniers","general":"Matière, sécurité, ressources, travail concret et patience. Cette carte évoque maturité et résultat.","work":["Expertise, autonomie et satisfaction du travail accompli. Une étape importante est presque achevée ; récolter l'expérience.","Routine bloquante, lenteur ou opportunité négligée."],"money":["Confort, réserve ou résultat d'une gestion patiente. Une étape importante est presque achevée ; récolter l'expérience.","Dépenses mal maîtrisées, immobilisme ou peur de prendre une décision."],"health":["Bilan positif, mais préserver son énergie. Une étape importante est presque achevée ; récolter l'expérience.","Négligence des besoins physiques ou excès de routine."],"love":["Relation mûre, confiance ou besoin d'espace personnel. Une étape importante est presque achevée ; récolter l'expérience.","Possessivité, relation intéressée ou manque de spontanéité."],"person":"Commerçant, gestionnaire, artisan, financier ou personne pragmatique. Personne expérimentée, autonome ou accomplie.","place":"Banque, commerce, maison, ferme, atelier ou lieu matériel. Lieu personnel, espace de réussite ou environnement maîtrisé."},{"name":"Dix de Deniers","family":"Arcanes mineurs · Deniers","general":"Matière, sécurité, ressources, travail concret et patience. Cette carte évoque aboutissement et bilan.","work":["Fin de mission, résultat collectif ou nouvelle responsabilité. Un cycle arrive à son terme ; préparer la suite.","Routine bloquante, lenteur ou opportunité négligée."],"money":["Bilan financier, récolte ou charge à répartir. Un cycle arrive à son terme ; préparer la suite.","Dépenses mal maîtrisées, immobilisme ou peur de prendre une décision."],"health":["Équilibre global à préserver après une période intense. Un cycle arrive à son terme ; préparer la suite.","Négligence des besoins physiques ou excès de routine."],"love":["Projet de vie, engagement ou bilan relationnel. Un cycle arrive à son terme ; préparer la suite.","Possessivité, relation intéressée ou manque de spontanéité."],"person":"Commerçant, gestionnaire, artisan, financier ou personne pragmatique. Personne responsable, pilier familial ou chef d'équipe.","place":"Banque, commerce, maison, ferme, atelier ou lieu matériel. Maison, entreprise établie ou lieu d'aboutissement."},{"name":"Valet de Deniers","family":"Arcanes mineurs · Deniers","general":"Matière, sécurité, ressources, travail concret et patience. Cette carte évoque message et apprentissage.","work":["Débutant, formation, candidature ou message professionnel. Nouvelle, proposition ou apprentissage à accueillir.","Routine bloquante, lenteur ou opportunité négligée."],"money":["Information financière, petite rentrée ou occasion à vérifier. Nouvelle, proposition ou apprentissage à accueillir.","Dépenses mal maîtrisées, immobilisme ou peur de prendre une décision."],"health":["Être attentif aux besoins et apprendre de nouvelles habitudes. Nouvelle, proposition ou apprentissage à accueillir.","Négligence des besoins physiques ou excès de routine."],"love":["Message, flirt, curiosité et découverte. Nouvelle, proposition ou apprentissage à accueillir.","Possessivité, relation intéressée ou manque de spontanéité."],"person":"Commerçant, gestionnaire, artisan, financier ou personne pragmatique. Jeune personne, apprenti, messager ou étudiant.","place":"Banque, commerce, maison, ferme, atelier ou lieu matériel. École, messagerie, lieu de formation ou d'échange."},{"name":"Cavalier de Deniers","family":"Arcanes mineurs · Deniers","general":"Matière, sécurité, ressources, travail concret et patience. Cette carte évoque mouvement et progression.","work":["Mobilité, mission, entretien ou évolution professionnelle. Une démarche avance ; déplacement ou proposition en cours.","Routine bloquante, lenteur ou opportunité négligée."],"money":["Transaction, paiement ou démarche financière en mouvement. Une démarche avance ; déplacement ou proposition en cours.","Dépenses mal maîtrisées, immobilisme ou peur de prendre une décision."],"health":["Dynamisme et besoin de canaliser son énergie. Une démarche avance ; déplacement ou proposition en cours.","Négligence des besoins physiques ou excès de routine."],"love":["Approche, invitation ou relation qui progresse. Une démarche avance ; déplacement ou proposition en cours.","Possessivité, relation intéressée ou manque de spontanéité."],"person":"Commerçant, gestionnaire, artisan, financier ou personne pragmatique. Voyageur, commercial, personne mobile ou intermédiaire.","place":"Banque, commerce, maison, ferme, atelier ou lieu matériel. Route, gare, lieu de rendez-vous ou déplacement."},{"name":"Reine de Deniers","family":"Arcanes mineurs · Deniers","general":"Matière, sécurité, ressources, travail concret et patience. Cette carte évoque réceptivité et maîtrise.","work":["Responsable attentive, expertise et sens de l'organisation. Intuition, compétence relationnelle et maîtrise du domaine.","Routine bloquante, lenteur ou opportunité négligée."],"money":["Bonne gestion, prudence et capacité à faire fructifier. Intuition, compétence relationnelle et maîtrise du domaine.","Dépenses mal maîtrisées, immobilisme ou peur de prendre une décision."],"health":["Écoute de soi, équilibre et attention aux besoins. Intuition, compétence relationnelle et maîtrise du domaine.","Négligence des besoins physiques ou excès de routine."],"love":["Affection, maturité émotionnelle et disponibilité. Intuition, compétence relationnelle et maîtrise du domaine.","Possessivité, relation intéressée ou manque de spontanéité."],"person":"Commerçant, gestionnaire, artisan, financier ou personne pragmatique. Femme influente ou personne maîtrisant bien son domaine.","place":"Banque, commerce, maison, ferme, atelier ou lieu matériel. Bureau, maison, espace de soin ou lieu d'expertise."},{"name":"Roi de Deniers","family":"Arcanes mineurs · Deniers","general":"Matière, sécurité, ressources, travail concret et patience. Cette carte évoque autorité et accomplissement.","work":["Direction, expertise, décision et autorité reconnue. Maîtrise, décision et responsabilité assumée.","Routine bloquante, lenteur ou opportunité négligée."],"money":["Gestion solide, stratégie et maîtrise des ressources. Maîtrise, décision et responsabilité assumée.","Dépenses mal maîtrisées, immobilisme ou peur de prendre une décision."],"health":["Discipline, stabilité et responsabilité envers soi-même. Maîtrise, décision et responsabilité assumée.","Négligence des besoins physiques ou excès de routine."],"love":["Engagement mature, protection et fiabilité. Maîtrise, décision et responsabilité assumée.","Possessivité, relation intéressée ou manque de spontanéité."],"person":"Commerçant, gestionnaire, artisan, financier ou personne pragmatique. Homme d'autorité ou personne expérimentée et reconnue.","place":"Banque, commerce, maison, ferme, atelier ou lieu matériel. Direction, entreprise, institution ou lieu de décision."}];
+const symbols={majors:["✦","✧","☾","♛","♜","✥","♡","♞","⚖","☼","◉","⌛","♧","⚗","♆","⚡","☆","☽","☀","♧","✺","◎"],
+"Bâtons":"♣","Coupes":"♡","Épées":"⚔","Deniers":"✧"};
+const roman=["0","I","II","III","IIII","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIIII","XV","XVI","XVII","XVIII","XVIIII","XX","XXI"];
+const majors=document.getElementById("majors"), minors=document.getElementById("minors");
+function makeCard(c,i){
+ const el=document.createElement("button");el.className="card";el.type="button";el.dataset.family=i<22?"major":"minor";el.dataset.name=c.name.toLowerCase();
+ let sym=i<22?symbols.majors[i]:symbols[c.name.split(" de ")[1]];
+ let num=i<22?roman[i]:"";
+ el.innerHTML=`<div class="art"><span class="roman">${num}</span><span class="symbol">${sym}</span><span class="mini">${i<22?"✦":"✧ ✧"}</span></div><div class="name">${c.name}</div>`;
+ el.addEventListener("click",()=>show(c));return el;
+}
+cards.forEach((c,i)=>(i<22?majors:minors).appendChild(makeCard(c,i)));
+function show(c){
+ document.getElementById("familyName").textContent=c.family;
+ document.getElementById("cardTitle").textContent=c.name;
+ document.getElementById("general").textContent=c.general;
+ const labels=[["work","Travail"],["money","Argent"],["health","Santé"],["love","Amour"]];
+ document.getElementById("meanings").innerHTML=labels.map(([k,label])=>`<section class="meaning"><h3>${label}</h3><p><span class="tag pos">POSITIF</span>${c[k][0]}</p><p><span class="tag neg">NÉGATIF</span>${c[k][1]}</p></section>`).join("");
+ document.getElementById("person").textContent=c.person;document.getElementById("place").textContent=c.place;
+ document.getElementById("panel").classList.add("open");document.body.style.overflow="hidden";
+}
+function close(){document.getElementById("panel").classList.remove("open");document.body.style.overflow=""}
+document.getElementById("close").addEventListener("click",close);
+document.getElementById("panel").addEventListener("click",e=>{if(e.target.id==="panel")close()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+function filter(){let q=document.getElementById("search").value.toLowerCase(),f=document.getElementById("family").value,shown=0;
+ document.querySelectorAll(".card").forEach(el=>{let ok=el.dataset.name.includes(q)&&(f==="all"||f===el.dataset.family);el.classList.toggle("hidden",!ok);if(ok)shown++});
+ document.getElementById("count").textContent=shown+" carte"+(shown>1?"s":"")+" affichée"+(shown>1?"s":"");
+ document.querySelectorAll(".section-title")[0].style.display=f==="minor"?"none":"";majors.style.display=f==="minor"?"none":"";
+ document.querySelectorAll(".section-title")[1].style.display=f==="major"?"none":"";minors.style.display=f==="major"?"none":"";
+}
+document.getElementById("search").addEventListener("input",filter);document.getElementById("family").addEventListener("change",filter);filter();
+</script></body></html>
