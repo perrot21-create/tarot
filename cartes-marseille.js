@@ -44,9 +44,9 @@ const tabs=document.createElement("div"); tabs.className="tabs"; tabs.setAttribu
 });
 main.append(tabs,rep,tir);
 
-const P=["Passé","Projet","Situation actuelle","Évolution","Futur"];
-const rows=[P, ["Entre passé et projet","Entre projet et présent","Entre présent et évolution","Entre évolution et futur"],
-  ["Précision : projet","Précision : présent","Précision : évolution"]];
+const rows=[["Au départ","Ensuite","Au milieu du parcours","Puis","Vers la suite"],
+  ["Au début","Avant le milieu","Après le milieu","Vers la fin"],
+  ["Dans la première partie","Au cœur de la période","Dans la seconde partie"]];
 tir.innerHTML=`<label for="q">Votre question ou le sujet abordé</label><div class="top"><input id="q" type="text" placeholder="Ex. : Comment va évoluer mon travail ?">
 <select id="dom" aria-label="Domaine"><option value="auto">Domaine automatique</option><option value="general">Général</option><option value="work">Travail</option><option value="money">Argent</option><option value="health">Santé</option><option value="love">Amour</option></select></div>
 <div id="spread"></div><div style="text-align:center"><button class="btn" id="go">Faire la synthèse</button> <button class="btn" id="clear">Effacer</button></div><div id="syn" hidden></div>`;
@@ -56,7 +56,7 @@ const groups=[["Arcanes majeurs",0,22],["Bâtons",22,36],["Coupes",36,50],["Ép�
 const options='<option value="">Choisir…</option>'+groups.map(([g,a,b])=>`<optgroup label="${g}">`+cards.slice(a,b).map((c,i)=>`<option value="${a+i}">${c.name.replace("de Épées","d'Épées")}</option>`).join("")+"</optgroup>").join("");
 rows.forEach(r=>{const d=document.createElement("div");d.className="row";
   r.forEach(p=>{const s=document.createElement("div");s.className="slot";
-    s.innerHTML=`<small>${p}</small><div class="vis"></div><select class="card-sel" aria-label="${p}">${options}</select><select class="sens" aria-label="Sens : ${p}"><option value="0">Droite</option><option value="1">Retournée</option></select>`;d.appendChild(s)});
+    s.innerHTML=`<div class="vis"></div><select class="card-sel" aria-label="${p}">${options}</select><select class="sens" aria-label="Sens : ${p}"><option value="0">Droite</option><option value="1">Retournée</option></select>`;d.appendChild(s)});
   $("#spread").appendChild(d)});
 const sels=[...tir.querySelectorAll(".card-sel")], sens=[...tir.querySelectorAll(".sens")];
 const inv=i=>sens[i].value==="1";
@@ -84,15 +84,15 @@ function synth(){
   const nom=i=>pick(i).name+(inv(i)?" (retournée)":"");
   add("h3",($("#q").value.trim()||"Question non précisée")+" (domaine : "+names[d]+")");
   let n=0;
-  ["Thème général","Un peu de détail","Détails supplémentaires"].forEach((title,r)=>{
+  ["Le fil du temps : thème général","Précisions au fil du temps","Détails supplémentaires"].forEach((title,r)=>{
     const lines=rows[r].map(p=>[p,n++]).filter(x=>pick(x[1]));
     if(!lines.length)return; add("h3",title);
     lines.forEach(([p,i])=>add("p",p+" — "+nom(i)+" : "+read(pick(i),inv(i))));
   });
   add("h3","En résumé");
   const key=c=>c.general.split(" Cette carte évoque ").pop().split(".")[0].toLowerCase();
-  const path=[[0,"le passé"],[2,"le présent"],[4,"le futur"]].filter(([i])=>pick(i)).map(([i,l])=>`${l} est marqué par ${nom(i)} (${key(pick(i))}${inv(i)?", freiné ou contrarié":""})`);
-  if(path.length)add("p","Sur la ligne principale, "+path.join(" ; ")+".");
+  const path=[[0,"le départ"],[2,"le milieu"],[4,"l'évolution"]].filter(([i])=>pick(i)).map(([i,l])=>`${l} est marqué par ${nom(i)} (${key(pick(i))}${inv(i)?", freiné ou contrarié":""})`);
+  if(path.length)add("p","De gauche à droite, "+path.join(" ; ")+".");
   const back=sels.filter((_,i)=>pick(i)&&inv(i)).length;
   if(back)add("p",`Cartes retournées : ${back} sur ${chosen.length}.`+(back>chosen.length/2?" Les freins dominent : mieux vaut lever les blocages avant d'avancer.":""));
   const major=chosen.filter(c=>c.family==="Arcanes majeurs").length;
