@@ -12,3 +12,98 @@ document.getElementById("cardTitle").after(big);
 const original=window.show;
 window.show=function(c){ original(c); big.src=IMG[cards.indexOf(c)]; big.alt="Carte "+c.name; };
 })();
+
+/* Onglet Tirage */
+(function(){
+const main=document.querySelector("main");
+const rep=document.createElement("div"); rep.append(...main.childNodes);
+const css=document.createElement("style");
+css.textContent=`
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:18px}
+.tabs button{border:0;background:none;font:600 16px Georgia,serif;padding:10px 18px;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--purple);border-bottom-color:var(--gold)}
+#tir label{display:block;font-weight:700;margin-bottom:5px}
+#tir .top{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}#q{flex:1;min-width:220px}
+.row{display:flex;justify-content:center;gap:1.5%;margin-bottom:14px}
+.slot{width:18.8%;max-width:150px;text-align:center}
+.slot small{display:block;font-weight:700;color:var(--purple);min-height:3em;font-size:11px;line-height:1.3}
+.slot .vis{aspect-ratio:200/375;border:2px dashed #cbbd9f;border-radius:8px;overflow:hidden;margin-bottom:5px;cursor:pointer}
+.slot .vis img{width:100%;height:100%;object-fit:cover;display:block}
+.slot .vis img.inv{transform:rotate(180deg)}
+.slot select{margin-bottom:4px;width:100%;padding:5px 2px;font-size:12px}
+#syn{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:18px;max-width:780px;margin-inline:auto}
+#syn h3{font:700 18px Georgia,serif;color:var(--purple);margin:14px 0 6px}
+.btn{border:1px solid var(--line);border-radius:9px;background:#fff;padding:9px 16px;cursor:pointer;font:inherit}`;
+document.head.appendChild(css);
+const tir=document.createElement("section"); tir.id="tir"; tir.hidden=true;
+const tabs=document.createElement("div"); tabs.className="tabs"; tabs.setAttribute("role","tablist");
+[["Répertoire",rep],["Tirage",tir]].forEach(([t,v],i)=>{
+  const b=document.createElement("button"); b.textContent=t; b.setAttribute("role","tab"); b.setAttribute("aria-selected",i===0);
+  b.onclick=()=>{rep.hidden=v!==rep;tir.hidden=v!==tir;tabs.querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x===b))};
+  tabs.appendChild(b);
+});
+main.append(tabs,rep,tir);
+
+const P=["Passé","Projet","Situation actuelle","Évolution","Futur"];
+const rows=[P, ["Entre passé et projet","Entre projet et présent","Entre présent et évolution","Entre évolution et futur"],
+  ["Précision : projet","Précision : présent","Précision : évolution"]];
+tir.innerHTML=`<label for="q">Votre question ou le sujet abordé</label><div class="top"><input id="q" type="text" placeholder="Ex. : Comment va évoluer mon travail ?">
+<select id="dom" aria-label="Domaine"><option value="auto">Domaine automatique</option><option value="general">Général</option><option value="work">Travail</option><option value="money">Argent</option><option value="health">Santé</option><option value="love">Amour</option></select></div>
+<div id="spread"></div><div style="text-align:center"><button class="btn" id="go">Faire la synthèse</button> <button class="btn" id="clear">Effacer</button></div><div id="syn" hidden></div>`;
+const $=s=>tir.querySelector(s);
+const imgs=[...rep.querySelectorAll(".card img")].map(i=>i.src);
+const groups=[["Arcanes majeurs",0,22],["Bâtons",22,36],["Coupes",36,50],["Épées",50,64],["Deniers",64,78]];
+const options='<option value="">Choisir…</option>'+groups.map(([g,a,b])=>`<optgroup label="${g}">`+cards.slice(a,b).map((c,i)=>`<option value="${a+i}">${c.name.replace("de Épées","d'Épées")}</option>`).join("")+"</optgroup>").join("");
+rows.forEach(r=>{const d=document.createElement("div");d.className="row";
+  r.forEach(p=>{const s=document.createElement("div");s.className="slot";
+    s.innerHTML=`<small>${p}</small><div class="vis"></div><select class="card-sel" aria-label="${p}">${options}</select><select class="sens" aria-label="Sens : ${p}"><option value="0">Droite</option><option value="1">Retournée</option></select>`;d.appendChild(s)});
+  $("#spread").appendChild(d)});
+const sels=[...tir.querySelectorAll(".card-sel")], sens=[...tir.querySelectorAll(".sens")];
+const inv=i=>sens[i].value==="1";
+const pick=i=>sels[i].value===""?null:cards[+sels[i].value];
+function refresh(){
+  sels.forEach((s,i)=>{const v=s.previousElementSibling;v.innerHTML="";const c=pick(i);
+    if(c){const im=new Image();im.src=imgs[+s.value];im.alt=c.name+(inv(i)?" (retournée)":"");if(inv(i))im.className="inv";v.appendChild(im)}
+    v.onclick=c?()=>window.show(c):null;
+    [...s.options].forEach(o=>o.disabled=o.value!==""&&o.value!==s.value&&sels.some(x=>x.value===o.value))});
+  $("#syn").hidden=true;
+}
+const words={love:/amour|couple|coeur|relation|rencontr|mari|celibat|sentiment|\bex\b/,work:/travail|emploi|boulot|poste|job|carriere|metier|etude|examen|entreprise|projet pro|formation/,money:/argent|financ|salaire|achat|vente|dette|pret|immobilier|budget|maison/,health:/sante|malad|fatigue|stress|opera|douleur|forme|sommeil/};
+const names={general:"général",work:"travail",money:"argent",health:"santé",love:"amour"};
+function domain(){
+  if($("#dom").value!=="auto")return $("#dom").value;
+  const q=$("#q").value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  return Object.keys(words).find(k=>words[k].test(q))||"general";
+}
+function synth(){
+  const out=$("#syn");out.hidden=false;out.innerHTML="";
+  const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;out.appendChild(e)};
+  const chosen=sels.map((_,i)=>pick(i)).filter(Boolean);
+  if(!chosen.length){add("p","Choisissez au moins une carte pour obtenir une synthèse.");return}
+  const d=domain(), read=(c,r)=>d==="general"?(r?"Énergie freinée ou contrariée. Thème concerné : ":"")+c.general:c[d][r?1:0];
+  const nom=i=>pick(i).name+(inv(i)?" (retournée)":"");
+  add("h3",($("#q").value.trim()||"Question non précisée")+" (domaine : "+names[d]+")");
+  let n=0;
+  ["Thème général","Un peu de détail","Détails supplémentaires"].forEach((title,r)=>{
+    const lines=rows[r].map(p=>[p,n++]).filter(x=>pick(x[1]));
+    if(!lines.length)return; add("h3",title);
+    lines.forEach(([p,i])=>add("p",p+" — "+nom(i)+" : "+read(pick(i),inv(i))));
+  });
+  add("h3","En résumé");
+  const key=c=>c.general.split(" Cette carte évoque ").pop().split(".")[0].toLowerCase();
+  const path=[[0,"le passé"],[2,"le présent"],[4,"le futur"]].filter(([i])=>pick(i)).map(([i,l])=>`${l} est marqué par ${nom(i)} (${key(pick(i))}${inv(i)?", freiné ou contrarié":""})`);
+  if(path.length)add("p","Sur la ligne principale, "+path.join(" ; ")+".");
+  const back=sels.filter((_,i)=>pick(i)&&inv(i)).length;
+  if(back)add("p",`Cartes retournées : ${back} sur ${chosen.length}.`+(back>chosen.length/2?" Les freins dominent : mieux vaut lever les blocages avant d'avancer.":""));
+  const major=chosen.filter(c=>c.family==="Arcanes majeurs").length;
+  if(major>=chosen.length/2)add("p",`Les arcanes majeurs sont nombreux (${major} sur ${chosen.length}) : le sujet semble important et structurant.`);
+  const themes={"Bâtons":"l'action et l'initiative","Coupes":"les émotions et les relations","Épées":"les décisions, les paroles et les tensions","Deniers":"le concret et les ressources"};
+  const count=Object.keys(themes).map(s=>[s,chosen.filter(c=>c.family.endsWith(s)).length]).sort((a,b)=>b[1]-a[1]);
+  if(count[0][1]>1&&count[0][1]>count[1][1])add("p",`La famille dominante est ${count[0][0]} : l'accent porte sur ${themes[count[0][0]]}.`);
+  if(chosen.length<12)add("p",`Tirage partiel : ${chosen.length} cartes sur 12.`);
+}
+[...sels,...sens].forEach(s=>s.onchange=refresh);
+$("#go").onclick=synth;
+$("#clear").onclick=()=>{sels.forEach(s=>s.value="");sens.forEach(s=>s.value="0");$("#q").value="";refresh()};
+refresh();
+})();
