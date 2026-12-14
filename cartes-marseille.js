@@ -49,7 +49,7 @@ const rows=[["Au départ","Ensuite","Au milieu du parcours","Puis","Vers la suit
   ["Dans la première partie","Au cœur de la période","Dans la seconde partie"]];
 tir.innerHTML=`<label for="q">Votre question ou le sujet abordé</label><div class="top"><input id="q" type="text" placeholder="Ex. : Comment va évoluer mon travail ?">
 <select id="dom" aria-label="Domaine"><option value="auto">Domaine automatique</option><option value="general">Général</option><option value="work">Travail</option><option value="money">Argent</option><option value="health">Santé</option><option value="love">Amour</option></select></div>
-<div id="spread"></div><div style="text-align:center"><button class="btn" id="go">Faire la synthèse</button> <button class="btn" id="clear">Effacer</button></div><div id="syn" hidden></div><p class="note">Version 8</p>`;
+<div id="spread"></div><div style="text-align:center"><button class="btn" id="go">Faire la synthèse</button> <button class="btn" id="clear">Effacer</button></div><div id="syn" hidden></div><p class="note">Version 9</p>`;
 const $=s=>tir.querySelector(s);
 const imgs=[...rep.querySelectorAll(".card img")].map(i=>i.src);
 const groups=[["Arcanes majeurs",0,22],["Bâtons",22,36],["Coupes",36,50],["Épées",50,64],["Deniers",64,78]];
@@ -77,29 +77,50 @@ function domain(){
 }
 function synth(){
   const out=$("#syn");out.hidden=false;out.innerHTML="";
-  const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;e.style.lineHeight="1.7";out.appendChild(e)};
-  const all=[0,1,2,3,4,.5,1.5,2.5,3.5,1,2,3].map((x,i)=>({x,i,c:pick(i),r:inv(i),main:i<5})).filter(o=>o.c);
-  const top=all.filter(o=>o.main), det=all.filter(o=>!o.main).sort((a,b)=>a.x-b.x||a.i-b.i);
-  if(!top.length){add("p","Choisissez au moins un arcane majeur sur la première ligne : c'est elle qui donne la réponse.");return}
-  const d=domain(), q=$("#q").value.trim();
-  const nom=o=>o.c.name.replace("de Épées","d'Épées")+(o.r?" (retournée)":"");
-  const effet=o=>d==="general"?(o.r?"Énergie freinée ou contrariée : "+o.c.general:o.c.general):o.c[d][o.r?1:0];
+  const el=(tag,parent,...parts)=>{const e=document.createElement(tag);e.style.lineHeight="1.65";
+    parts.forEach((t,i)=>{if(!t)return;if(i%2){const s=document.createElement("strong");s.textContent=t;e.appendChild(s)}else e.append(t)});parent.appendChild(e);return e};
+  const all=[0,1,2,3,4,.5,1.5,2.5,3.5,1,2,3].map((x,i)=>({x,i,c:pick(i),r:inv(i),main:i<5,row:i<5?1:i<9?2:3})).filter(o=>o.c);
+  const top=all.filter(o=>o.main), det=all.filter(o=>!o.main).sort((a,b)=>a.row-b.row||a.x-b.x);
+  if(!top.length){el("p",out,"Choisissez au moins un arcane majeur sur la première ligne : c'est elle qui donne la réponse.");return}
+  const d=domain(), q=$("#q").value.trim(), k=o=>cards.indexOf(o.c);
+  const court=o=>o.c.name.replace("de Épées","d'Épées");
+  const nom=o=>court(o)+(o.r?" (Retournée)":" (Droite)");
+  const effet=o=>d==="general"?o.c.general:o.c[d][o.r?1:0];
   const maj=["Osez, mais fixez une destination et un budget avant de partir","Testez en petit : un prototype vaut mieux qu'un long discours","Étudiez et préparez avant d'annoncer","Soignez votre message et la façon de présenter votre offre","Posez un cadre : calendrier, rôles, règles et comptes","Faites-vous conseiller par une personne d'expérience","Choisissez une priorité et renoncez au reste pour l'instant","Avancez avec un cap clair et des étapes mesurables","Vérifiez contrats, obligations et équilibre des engagements","Prenez du recul et approfondissez avant d'agir","Saisissez l'occasion, en prévoyant une solution de repli","Tenez dans la durée, avec fermeté et sans forcer","Changez de point de vue avant de relancer","Arrêtez clairement ce qui ne fonctionne plus","Dosez vos efforts et ajustez peu à peu","Repérez ce qui vous rend dépendant ou vous obsède","Acceptez de revoir une base fragile","Montrez votre travail et restez sincère sur ce qu'il apporte","Vérifiez les faits avant de croire une impression","Rendez les choses visibles et cherchez des alliés","Répondez à l'appel et demandez des retours francs","Terminez et livrez avant d'élargir"];
-  const rang=["Lancez une première version","Cherchez un partenaire ou comparez deux options","Partagez les premiers résultats","Consolidez vos bases","Traitez le désaccord ou l'obstacle sans attendre","Acceptez une aide et rééquilibrez les échanges","Faites un point sur votre stratégie","Perfectionnez votre méthode par la pratique","Capitalisez sur l'expérience acquise","Bouclez ce cycle et déléguez ce qui pèse","Informez-vous et apprenez","Passez à l'action et allez à la rencontre des autres","Écoutez les besoins et organisez avec soin","Décidez et assumez la direction"];
-  const free=top.filter(o=>!o.r).length, part=free/top.length, last=top[top.length-1];
-  add("h3",q||"Synthèse du tirage");
-  add("h3","La réponse générale");
-  add("p",(part>.7?"La tendance est favorable : l'évolution est soutenue.":part>=.4?"La tendance est nuancée : l'évolution est possible, mais elle demande de lever des freins.":"La tendance est freinée : des blocages sont à résoudre avant d'espérer avancer.")+` Au bout du chemin, ${nom(last)} indique ceci. ${effet(last)}`);
-  top.forEach((o,i)=>{const p=top[i-1];
-    const lien=!p?"Le mouvement commence avec":!p.r&&!o.r?"Dans le même élan vient":p.r&&!o.r?"Le frein précédent peut ensuite se dénouer avec":!p.r&&o.r?"L'élan rencontre alors une difficulté avec":"La difficulté se prolonge avec";
-    add("p",`${lien} ${nom(o)}. ${o.c.general} ${d==="general"?(o.r?"Cette énergie est ici freinée.":""):effet(o)} Conseil : ${maj[cards.indexOf(o.c)].toLowerCase()}.`)});
-  if(det.length){add("h3","Les précisions");
+  const bon=["un potentiel neuf à saisir","une association ou un choix qui s'équilibre","de premiers résultats visibles","des bases solides","une épreuve qui peut vous faire progresser","une aide ou un échange bienvenu","un recul utile pour ajuster la stratégie","une compétence qui se perfectionne","une étape presque achevée","un cycle qui se conclut","une nouvelle ou un apprentissage","un mouvement qui s'accélère","une maîtrise intuitive","une direction assumée"];
+  const frein=["un démarrage retardé ou un potentiel mal exploité","une hésitation ou un choix qui patine","des résultats qui tardent ou une coordination difficile","une rigidité qui empêche d'évoluer","un conflit ou un obstacle qui s'installe","un échange déséquilibré","des doutes ou une stratégie dispersée","une routine qui s'essouffle","une fatigue ou un perfectionnisme proche du but","une charge trop lourde pour conclure","une information incomplète ou un manque d'expérience","de la précipitation ou un projet qui cale","une perte de confiance ou d'enthousiasme","une autorité trop rigide ou une décision qui se fait attendre"];
+  const axe=["Définissez une première version simple et lancez-la","Tranchez : comparez deux options et fixez une date de décision","Montrez un résultat intermédiaire et recueillez des avis","Sécurisez les fondations avant d'ajouter du neuf","Nommez le problème principal et traitez-le en premier","Demandez de l'aide et clarifiez qui apporte quoi","Faites le point et gardez une seule stratégie","Progressez par petites itérations régulières","Préservez votre énergie et visez le suffisant plutôt que le parfait","Allégez : reportez ou déléguez ce qui n'est pas essentiel","Informez-vous et testez avant de conclure","Avancez à un rythme tenable, étape par étape","Gardez confiance et appuyez-vous sur des retours concrets","Décidez clairement tout en restant à l'écoute"];
+  const terrain={"Bâtons":"votre énergie et votre créativité","Coupes":"les relations et le ressenti","Épées":"les idées, les choix et la communication","Deniers":"le concret, l'argent et la mise en œuvre"};
+  const suit=o=>o.c.family.split(" · ")[1];
+  const conseil=o=>k(o)<22?maj[k(o)]:axe[(k(o)-22)%14];
+  const message=o=>k(o)<22?effet(o):`Sur ${terrain[suit(o)]} : ${(o.r?frein:bon)[(k(o)-22)%14]}.`;
+  const last=top[top.length-1], part=(top.filter(o=>!o.r).length+(last.r?0:1))/(top.length+1);
+  const gardes=det.filter(o=>o.r);
+  const verdict=part>.7?"une perspective de réussite solide et prometteuse":part>=.4?"une perspective réelle mais conditionnelle":"une perspective encore fragile";
+  el("h3",out,q||"Synthèse du tirage");
+  el("p",out,"Le tirage annonce ",verdict,top.some(o=>o.r)||gardes.length?", à condition de traiter les freins signalés ci-dessous.":", sans frein majeur signalé.");
+  el("h3",out,"1. La ligne du temps : la dynamique globale");
+  const ul=el("ul",out);
+  top.forEach((o,i)=>{const role=i===0&&top.length>1?"Le point de départ":i===top.length-1?"L'aboutissement":"L'étape en cours";
+    const intro=!o.r?"":i===0?"Ce que vous devez quitter ou dénouer : ":i===top.length-1?"L'issue reste freinée tant que ceci n'est pas réglé : ":"Un passage à surveiller : ";
+    el("li",ul,"",nom(o)+" — "+role+" : ",intro+effet(o)+" "+(o.r?"Pour avancer : ":"Levier : ")+conseil(o).toLowerCase()+".")});
+  if(det.length){
+    el("h3",out,"2. Les détails : nuances, mises en garde et axes d'amélioration");
+    const list=el("ul",out);
     det.forEach(o=>{
-      const near=top.filter(t=>Math.abs(t.x-o.x)<=.5).map(nom);
-      add("p",`${near.length?"En complément de "+near.join(" et "):"Sur ce point"}, ${nom(o)} apporte un détail. ${effet(o)}`)});}
-  if(d==="health")add("p","Ce tirage ne remplace pas un avis médical.");
+      const near=top.filter(t=>Math.abs(t.x-o.x)<=.5).map(court);
+      const place=!near.length?"Précision":near.length>1?"Entre "+near.join(" et "):o.row===3?"En profondeur sous "+near[0]:"Autour de "+near[0];
+      const li=el("li",list,"",nom(o)+" — "+place), sub=el("ul",li);
+      el("li",sub,"",o.r?"La mise en garde : ":"L'atout : ",message(o));
+      el("li",sub,"","L'axe d'amélioration : ",conseil(o)+".")});
+  }
+  el("h3",out,"Synthèse pour votre question");
+  el("p",out,"La trajectoire ",top.map(o=>court(o)+(o.r?" retournée":"")).join(" → ")," montre "+verdict+". "+
+    (top.length>1?`Vous partez de ${court(top[0])} et allez vers ${court(last)} : ${effet(last)} `:`${court(last)} donne le ton : ${effet(last)} `)+
+    (!gardes.length?"Les cartes de détail ne remettent pas cette direction en cause.":(last.r?"Les mises en garde sont à traiter avant d'espérer conclure : ":"Les cartes de détail ne remettent pas en cause cette direction, mais préviennent sur ")+gardes.map(o=>frein[(k(o)-22)%14]&&k(o)>=22?frein[(k(o)-22)%14]:effet(o).replace(/\.$/,"").toLowerCase()).join(" ; ")+"."));
+  if(d==="health")el("p",out,"Ce tirage ne remplace pas un avis médical.");
   const b=document.createElement("button");b.className="btn";b.textContent="Copier pour une interprétation rédigée";
-  b.onclick=()=>navigator.clipboard.writeText(`Interprète ce tirage de Tarot de Marseille de façon développée. Question : ${q||"non précisée"}. Triangle lu de gauche à droite dans le temps. Cartes : `+all.map(o=>`rangée ${o.i<5?1:o.i<9?2:3}, position ${o.i<5?o.i+1:o.i<9?o.i-4:o.i-8} : ${nom(o)}`).join(" ; ")+".").then(()=>b.textContent="Copié !",()=>b.textContent="Copie impossible");
+  b.onclick=()=>navigator.clipboard.writeText(`Interprète ce tirage de Tarot de Marseille de façon développée. Question : ${q||"non précisée"}. La première rangée (arcanes majeurs) donne la réponse de gauche à droite dans le temps ; les rangées 2 et 3 apportent détails, mises en garde et axes d'amélioration. Cartes : `+all.map(o=>`rangée ${o.i<5?1:o.i<9?2:3}, position ${o.i<5?o.i+1:o.i<9?o.i-4:o.i-8} : ${nom(o)}`).join(" ; ")+".").then(()=>b.textContent="Copié !",()=>b.textContent="Copie impossible");
   out.appendChild(b);
 }
 [...sels,...sens].forEach(s=>s.onchange=refresh);
